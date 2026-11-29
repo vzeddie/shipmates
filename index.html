@@ -69,7 +69,7 @@ const TIPS={
  port:"Whoever trusts you least leaves if they've had enough of you, and otherwise it's whoever has been aboard longest. You name their drive before they go, then a stranger boards, the crew gets some shore leave, and you restock.",
  m_narrow:"Every three days aboard, one drive that is definitely wrong gets struck off each crewmate's list, so your dropdowns get shorter. It never takes a list below two options, so you still have to make the last call yourself. With secret drives it works on both lists.",
  m_silent:"Nobody tells you what drives them and nobody quips, so everything you learn comes from what they do. The option to ask what someone really wants is gone too.",
- m_auto:"The daily duty goes to a random crewmate instead of the one you choose, like in the first version. That makes it harder to keep people fed, since it can land on someone worn out and you can't send in the person best suited to the job.",
+ m_auto:"The daily duty goes to a random crewmate instead of the one you choose, like in the first version. So does any job an event needs doing, such as sending someone outside. That makes it harder to keep people fed, since it can land on someone worn out and you can't send in the person best suited to the job.",
  m_hard:"Each choice gets a coloured edge showing how heavy it is. Green costs nothing, yellow costs a little, orange is costly or hurts someone, and red is both. The heading also tells you how hard the call is overall.",
  m_cam:"Cameras record the whole crew every night, so you see what everyone did and you don't pick one person to watch. But everyone knows the cameras are there, so they act less naturally and trust you a little less each night.",
  m_stakes:"The heavier your decision, the harder it is for people to keep up their act in front of you, so a heavy call shows you who they really are. It makes people easier to read, and it makes the hard choices worth more than the easy ones.",
@@ -87,11 +87,11 @@ const dutyRef=(did,name)=>g.cfg.m.spec?esc(name):esc(dutyOf(did).desc||name);
 const GAIN={'-1':"It went badly.",'0':"It was done well enough.",'1':"It was done well.",'2':"It was done very well.",'3':"The work was superb."};
 
 let cfg=S.cfgOf({mode:'voyage',level:1,depth:1,n:4});
-const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Duty by lot','A random crewmate gets the daily duty.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each duty and stars whoever fits it best.']];
+const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Duty by lot','A random crewmate gets the daily duty and any job an event needs doing.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each duty and stars whoever fits it best.']];
 const CALL=['Easy call','Some cost','Hard call','Brutal call'];
 let g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
 const tips=new Set();
-const fresh=()=>({c:null,duty:null,watch:[],half:false});
+const fresh=()=>({c:null,duty:null,who:null,watch:[],half:false});
 sel=fresh();
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -115,7 +115,7 @@ function begin(seed,c,h,gs,rv){
   g=S.setup(seed,c);hist=[];guesses={};
   (h||[]).forEach(e=>{if(g.over)return;
     if(e.p){if(g.portDue){S.doPort(g,e.p);hist.push(e);}}
-    else if(e.d&&!g.portDue){S.playDay(g,{c:e.d[0],duty:e.d[1],watch:e.d[2],half:e.d[3]});hist.push(e);}});
+    else if(e.d&&!g.portDue){S.playDay(g,{c:e.d[0],duty:e.d[1],watch:e.d[2],half:e.d[3],who:e.d[4]});hist.push(e);}});
   if(gs&&typeof gs==='object')for(const k in gs)if(Array.isArray(gs[k]))guesses[k]=gs[k].slice(0,2).map(String);
   revealed=!!rv&&g.over;sel=fresh();const last=hist.filter(e=>e.d).pop();if(last)sel.half=!!last.d[3];
   err='';note='';rep=null;portRec=null;
@@ -139,11 +139,11 @@ function header(){
 const logLabel=()=>g.cfg.m.blind&&!revealed?'My notes':'Logbook';
 const navBar=(extra)=>`<nav><button data-act="notes">Crew notes</button><button data-act="drives">Drives</button><button data-act="log">${logLabel()}</button>${extra||'<button data-act="home">Menu</button>'}</nav>`;
 
-function cost(ch,cur){
+function cost(ch,cur,sn){
   const f=ch[1],a=[],sc=v=>S.scaleS(g,v);
   if(f.s)a.push('stores '+signed(sc(f.s)));
   if(f.all)a.push('everyone '+signed(f.all)+' strength');
-  if(f.sub)a.push(nm(cur.s)+' '+signed(f.sub)+' strength');
+  if(f.sub)a.push((sn||nm(cur.s))+' '+signed(f.sub)+' strength');
   if(f.obj)a.push(nm(cur.o)+' '+signed(f.obj)+' strength');
   if(f.risk)a.push(Math.round(f.risk[0]*100)+'% chance of stores '+signed(sc(f.risk[1]))+(f.risk[4]?', otherwise '+signed(sc(f.risk[4])):''));
   if(f.vote)a.push('they pick: everyone −1 strength, or stores '+signed(sc(-4)));
@@ -190,19 +190,24 @@ function drivesView(){
 }
 
 function dayView(){
-  const cur=S.today(g),ev=cur.ev,W=S.watchesFor(g.crew.length),fill=t=>t.replace(/\{s\}/g,nm(cur.s)).replace(/\{o\}/g,nm(cur.o));
+  const cur=S.today(g),ev=cur.ev,W=S.watchesFor(g.crew.length),fill=t=>t.replace(/\{s\}/g,sName()).replace(/\{o\}/g,nm(cur.o));
   const duty=cur.duty,M=g.cfg.m,spec=M.spec?g.crew.find(c=>c.role.id===duty.role):null;
+  // Job events: you pick who goes, unless duty by lot draws them for you.
+  const asg=!!ev.ask&&!M.auto,sName=()=>asg?(sel.who!==null?nm(sel.who):'someone'):nm(cur.s);
+  const needWho=asg&&sel.c!==null&&ev.ch[sel.c][0].includes('{s}')&&sel.who===null;
   const cam=!!M.cam,silent=!!M.silent,auto=!!M.auto,hardm=!!M.hard;
   const dutyHead=`<div class="h"><h3>${M.spec?'Duty: '+esc(duty.name):'Duty'}</h3>${q('duty')}</div>${tb('duty')}<p>${esc(duty.desc)}</p>`;
   if(auto)sel.duty=cur.auto;
-  const need=sel.c===null?'Choose a response first':sel.duty===null?"Decide today's duty":'';
+  const need=sel.c===null?'Choose a response first':needWho?'Choose who goes':sel.duty===null?"Decide today's duty":'';
+  const whoPanel=asg?`  <div class="panel"><div class="h"><h3>${esc(ev.ask)}</h3></div><p class="small dim" style="margin-bottom:8px">${sel.c!==null&&!ev.ch[sel.c][0].includes('{s}')?'Not needed for the response you chose.':'Pick one if your response sends someone.'}</p>
+  <div class="stack two">${g.crew.map(c=>`<button data-act="who" data-i="${c.id}" aria-pressed="${sel.who===c.id}" ${c.str<=0?'disabled':''}><b>${esc(c.name)}</b><br><span class="dim" style="font-size:12px">${esc(c.role.name)}<br>${c.str<=0?'laid up':'strength '+c.str}</span></button>`).join('')}</div></div>`:'';
   const watchTxt=sel.watch.length?sel.watch.map(id=>{const c=byId(id);return g.lastWatch.includes(id)?`<span class="coral">${esc(c.name)} caught you watching last night and will put on a show.</span>`:silent?`${esc(c.name)} is under your eye tonight.`:`${esc(c.name)} says: “${C.DRIVES[c.claim].claim}”`;}).join('<br>'):'Tap someone, or watch nobody.';
   return `${header()}
   <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
   ${cur.fog>=0?`<p class="small coral" style="margin:8px 0 0">Fog today: you won't see what ${esc(nm(cur.fog))} does.</p>`:''}
   <div class="panel"><div class="row between"><h3 class="amber">${esc(ev.title)}</h3>${hardm?`<span class="tag">${CALL[S.weighEvent(ev)]}</span>`:''}</div><p>${esc(fill(ev.text))}</p>
-  <div class="stack">${ev.ch.map((ch,i)=>silent&&ch[1].ask?'':`<button class="${hardm?'cw'+S.weighLevel(ch):''}" data-act="choice" data-i="${i}" aria-pressed="${sel.c===i}"><b>${esc(fill(ch[0]))}</b><br><span class="small dim">${esc(cost(ch,cur))}</span></button>`).join('')}</div>${hardm?'<p class="small dim" style="margin-bottom:0">Edge colour: <i class="sw" style="background:#5cc8b4"></i>free <i class="sw" style="background:#d9d05a"></i>a little <i class="sw" style="background:#e8803f"></i>costly <i class="sw" style="background:#e0524a"></i>brutal</p>':''}</div>
-${auto?`  <div class="panel">${dutyHead}
+  <div class="stack">${ev.ch.map((ch,i)=>silent&&ch[1].ask?'':`<button class="${hardm?'cw'+S.weighLevel(ch):''}" data-act="choice" data-i="${i}" aria-pressed="${sel.c===i}"><b>${esc(fill(ch[0]))}</b><br><span class="small dim">${esc(cost(ch,cur,sName()))}</span></button>`).join('')}</div>${hardm?'<p class="small dim" style="margin-bottom:0">Edge colour: <i class="sw" style="background:#5cc8b4"></i>free <i class="sw" style="background:#d9d05a"></i>a little <i class="sw" style="background:#e8803f"></i>costly <i class="sw" style="background:#e0524a"></i>brutal</p>':''}</div>
+${whoPanel}${auto?`  <div class="panel">${dutyHead}
   <p>Drawn by lot: <b>${esc(nm(cur.auto))}</b> does it today.${spec?` <span class="dim">(Specialist: ${esc(spec.name)})</span>`:''}</p></div>`:`  <div class="panel">${dutyHead}
   ${M.spec?`<p class="small dim" style="margin-bottom:0">${spec?`Specialist: ${esc(spec.name)} ★`:"Nobody's specialty."}</p>`:''}
   <div class="stack two">${g.crew.map(c=>`<button data-act="duty" data-i="${c.id}" aria-pressed="${sel.duty===c.id}" ${c.str<=0?'disabled':''}><b>${esc(c.name)}${M.spec&&c.role.id===duty.role?' ★':''}</b><br><span class="dim" style="font-size:12px">${esc(c.role.name)}<br>${c.str<=0?'laid up':'strength '+c.str+' · done '+c.duties+(c.id===cur.fog?' · in the fog':'')}</span></button>`).join('')}
@@ -398,7 +403,7 @@ function scene(){
   const sp=Math.min(42,158/Math.max(1,crew.length-1)),x0=Math.round((180-(sp*(crew.length-1)+18))/2);
   crew.forEach((c,i)=>{const px=Math.round(x0+i*sp),down=c.str<=0&&view!=='start',pose=Math.floor((frame+i*13)/24)%2;
     if(view==='day'&&sel.watch.includes(c.id)){R(px+5,35,8,2,'#f2b24c');R(px+7,37,4,2,'#f2b24c');R(px+8,39,2,2,'#f2b24c');}
-    if(view==='day'&&sel.duty===c.id)R(px-1,70,20,2,'#5cc8b4');
+    if(view==='day'&&(sel.duty===c.id||sel.who===c.id))R(px-1,70,20,2,'#5cc8b4');
     if(down){R(px-4,60,26,10,'#15111c');R(px-3,61,24,8,'#6a5f80');x.drawImage(Sprites.sprite(c,0,true),0,0,18,11,px-3,52,18,11);}
     else x.drawImage(Sprites.sprite(c,pose,c.str<=2&&view!=='start'),px,43);});
   Sprites.cat(x,166-Math.abs((frame/4)%60-30)|0,74,frame);
@@ -433,6 +438,7 @@ app.addEventListener('click',e=>{
   if(a==='home'){if(g)cfg=S.cfgOf(g.cfg);view='start';render(true);return;}
   if(a==='choice'){sel.c=i;render();return;}
   if(a==='duty'){sel.duty=i;render();return;}
+  if(a==='who'){sel.who=sel.who===i?null:i;render();return;}
   if(a==='watch'){toggleWatch(i);render();return;}
   if(a==='ration'){sel.half=b.dataset.v==='1';render();return;}
   if(a==='end'){endDay();return;}
@@ -449,9 +455,10 @@ function toggleWatch(id){const c=byId(id);if(g.cfg.m.cam||!c||c.str<=0)return;co
   if(sel.watch.includes(id))sel.watch=sel.watch.filter(x=>x!==id);else{sel.watch.push(id);if(sel.watch.length>W)sel.watch.shift();}}
 function endDay(){
   if(sel.c===null||sel.duty===null)return;
-  const watch=sel.watch.filter(id=>{const c=byId(id);return c&&c.str>0;}),e={d:[sel.c,sel.duty,watch,sel.half],gs:snap()};
+  const cu=S.today(g);if(cu.ev.ask&&!g.cfg.m.auto&&cu.ev.ch[sel.c][0].includes('{s}')&&sel.who===null)return;
+  const watch=sel.watch.filter(id=>{const c=byId(id);return c&&c.str>0;}),e={d:[sel.c,sel.duty,watch,sel.half,sel.who],gs:snap()};
   if(note.trim())e.n=note.trim().slice(0,400);
-  rep=S.playDay(g,{c:sel.c,duty:sel.duty,watch,half:sel.half});hist.push(e);
+  rep=S.playDay(g,{c:sel.c,duty:sel.duty,watch,half:sel.half,who:sel.who});hist.push(e);
   sel=Object.assign(fresh(),{half:sel.half});note='';store.set();view='report';render(true);
 }
 app.addEventListener('input',e=>{if(e.target.id==='note')note=e.target.value;if(e.target.id==='seed')e.target.setCustomValidity('');});

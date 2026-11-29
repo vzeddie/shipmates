@@ -226,6 +226,9 @@ function scaleS(g,v){const K=g.crew.length/4,mult=g.cfg.mode==='endless'?1+P.ram
 // ---------- a day ----------
 function playDay(g,inp){
   const cur=today(g),ev=cur.ev,ci=clamp(inp.c|0,0,ev.ch.length-1),ch=ev.ch[ci],d=g.day,n=g.crew.length,K=n/4;
+  // A job event names someone only when the choice sends them. With duty by lot that someone is drawn
+  // for you, otherwise it is the person you picked (an old save without a pick keeps the drawn one).
+  if(ev.ask){if(!ch[0].includes('{s}'))cur.s=-1;else if(!g.cfg.m.auto){const w=g.crew.find(c=>c.id===inp.who&&c.str>0);if(w)cur.s=w.id;}}
   const mult=g.cfg.mode==='endless'?1+P.ramp*g.port:1;
   const R=k=>rng(g.seed+':'+d+':'+g.port+':'+k);
   const sc=v=>scaleS(g,v);

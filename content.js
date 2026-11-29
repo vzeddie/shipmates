@@ -505,5 +505,9 @@ E('cabin','A cold cabin',"The reactor needs a rest, so one cabin has to go cold 
   ["says they'll go along with whatever you decide.",{approval:1.4,harmony:.5}]])
 ];
 
+// Events where somebody has to go and do the job. The player picks who, unless duty-by-lot is on.
+const ASK = {salvage:'Who goes out?', shift:'Who takes the night watch?', frost:'Who goes out to chip the ice?'};
+EVENTS.forEach(e => { if (ASK[e.id]) e.ask = ASK[e.id]; });
+
 root.ShipContent = {DRIVES,DRIVE_KEYS,ROLES,DUTIES,N1,N2,QUIRKS,VOICES,GENERIC,HELP_X,HURT_X,TAGS,REACT,STATIONS,EVENTS};
 })(typeof window !== 'undefined' ? window : globalThis);

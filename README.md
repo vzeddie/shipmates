@@ -18,7 +18,7 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
   - *Secret drives:* everyone also has a second drive that shows mostly at night and when they're worn down
   - *Process of elimination:* every 3 days, one wrong drive is struck off each crewmate's list
   - *Silent crew:* nobody says what drives them
-  - *Duty by lot:* a random crewmate gets the daily duty
+  - *Duty by lot:* a random crewmate gets the daily duty, and the same goes for any job an event needs someone for (otherwise you pick who goes)
   - *Weight of the call:* each choice gets a coloured edge from cheap to costly
   - *Cameras:* you see everyone every night, but they know you can
   - *Stakes rise:* the heavier your decision, the less people can keep up an act, so hard calls show you more
