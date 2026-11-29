@@ -51,23 +51,23 @@ nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav butto
 'use strict';
 const S=window.Shipmates,C=window.ShipContent,app=document.getElementById('app'),KEY='shipmates-v2',BEST='shipmates-v2-best';
 const TIPS={
- goal:'Work out what really drives each crewmate. You name it at the end and score a point for each one you get right. Keeping them fed and trusting you matters too: a crew that collapses or turns on you is hard to read, and in endless mode it ends your run.',
- claims:'Everyone tells you what drives them. Sometimes it is true; usually it is not. In front of you, people act out what they claim, mixed with what they actually want.',
- watch:'At night people do what they really want, because they think nobody is looking. You can watch one person a night (two when the crew is six or more). Watch the same person two nights running and they notice: they put on a show for you, and trust you a little less.',
- strength:'Strength runs from 0 to 6. Tired people cannot keep up an act, so the weaker someone is, the more their real drive shows, in public too. At 0 they are laid up and do nothing until they recover.',
- rations:'Full rations cost one store per person and may restore strength. Half rations cost half, and may cost strength and goodwill. Hunger makes people drop the act.',
- duty:'One job a day. A specialist (★) does it better. Whoever you pick gets tired, and how they go about it, and how the others react to your pick, says something about them. Leaving it undone costs stores.',
- mood:'Mood is how someone seems to feel about you. It is what they let you see, which is not always what they feel. Real trust is hidden. People who stop trusting you start looking after themselves.',
- reacts:'How people visibly take your decisions. Reactions are partly performed: people react the way their claimed drive would, mixed with how they really feel.',
- mode:'Voyage: a fixed trip, then you name everyone. Endless: you dock every 10 days. At each port one crewmate leaves and you name their drive before they go, then a stranger replaces them. Supplies shrink with every port. The run ends when nobody can stand, or most of the crew stops trusting you.',
- level:'How many different drives are in play. More drives means more people who look alike from a distance.',
- depth:'Two drives: everyone has a main drive and a quieter second one. The second slips out when they think nobody is looking, and when they are worn down. Voyages run 30 days. You score a point for each drive you name.',
- crew:'More people to read. From six crew up you can watch two people a night. With more crew than drives, two people can share a drive, though it gets rarer the more people share one.',
- port:'Whoever trusts you least leaves if they have had enough of you; otherwise whoever has served longest. Name their drive before they go. Then a stranger boards, the crew gets shore leave, and you resupply.',
- notes:'Your reads can change any time. They are saved to the logbook each day, so you can look back at how your thinking moved.'
+ goal:"Your goal is to work out what really drives each crewmate. At the end you name each drive and get a point for every one you get right. You also need to keep people fed and trusting you, since a crew that collapses or turns on you is hard to read, and in endless mode it ends your run.",
+ claims:"Everyone tells you what drives them, but it's often not true. When people are in front of you they act out what they claim, with a bit of what they really want leaking through.",
+ watch:"At night people do what they really want, because they think nobody is looking. You can watch one person a night, or two once the crew is six or more. If you watch the same person two nights in a row they'll notice, and they'll put on a show for you and trust you a little less.",
+ strength:"Strength runs from 0 to 6. Tired people can't keep up an act, so the weaker someone gets, the more their real drive shows, even in public. At 0 they're laid up and can't do anything until they recover.",
+ rations:"Full rations cost one store per person and can restore a little strength. Half rations cost half as much, but people may lose strength and goodwill. Hunger makes people drop the act.",
+ duty:"There's one job a day, and a specialist (★) will do it better. Whoever you pick gets tired, and the way they go about it, along with how the others react to your choice, can tell you something about them. If you leave the job undone it costs you stores.",
+ mood:"Mood is how someone seems to feel about you, which is only what they let you see. Their real trust is hidden, and people who stop trusting you start looking after themselves.",
+ reacts:"This is how people visibly take your decisions. Some of it is performed, so people tend to react the way their claimed drive would, mixed with how they really feel.",
+ mode:"A voyage is a fixed trip, and at the end you name everyone's drive. In endless mode you dock every 10 days, and at each port one crewmate leaves (you name their drive before they go) and a stranger takes their place. Supplies shrink with every port, and the run ends when nobody can stand or most of the crew stops trusting you.",
+ level:"This is how many different drives are in play. The more there are, the more people look alike from a distance.",
+ depth:"With two drives, everyone has a main drive and a quieter second one. The second one slips out when they think nobody's looking, or when they're worn down. Voyages run 30 days, and you get a point for each drive you name.",
+ crew:"A bigger crew means more people to read, and from six crew up you can watch two people a night. Two people can share a drive, though it gets less likely the more people share one.",
+ port:"Whoever trusts you least leaves if they've had enough of you, and otherwise it's whoever has been aboard longest. You name their drive before they go, then a stranger boards, the crew gets some shore leave, and you restock.",
+ notes:"You can change your reads whenever you like. They're saved to the logbook each day, so you can look back at how your thinking changed."
 };
 const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker"};
-const GAIN={'-1':'Botched.','0':'Passable.','1':'Done well.','2':'Done very well.','3':'Superb work.'};
+const GAIN={'-1':"It went badly.",'0':"It was done well enough.",'1':"It was done well.",'2':"It was done very well.",'3':"The work was superb."};
 
 let cfg={mode:'voyage',level:1,depth:1,n:4};
 let g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
@@ -139,17 +139,17 @@ function startView(){
   const sv=store.get(),D=S.drivesFor(cfg.level);
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l,dis])=>`<button data-act="cfg" data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k])===String(v)}" ${dis?'disabled':''}>${l}</button>`).join('')}</div>`;
   const hard=cfg.level===3&&cfg.depth===2&&cfg.n>=7;
-  return `<h1>Shipmates</h1><p>Strangers, a shrinking pantry, and the question of who they really are.</p>
+  return `<h1>Shipmates</h1><p>A ship full of strangers, a pantry that keeps shrinking, and the question of who they really are.</p>
   <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
-  <div class="panel"><p>Each crewmate is secretly driven by one thing. They'll tell you what it is. Usually they're lying.</p>
-  <p>Make the hard calls, assign the daily duty, and watch someone each night, when they do what they actually want.</p>
-  <div class="h"><p style="margin:0">At the end, name what drives each of them.</p>${q('goal')}</div>${tb('goal')}</div>
+  <div class="panel"><p>Each crewmate is secretly driven by something. They'll tell you what it is, but usually they're not being straight with you.</p>
+  <p>You'll make the hard calls, hand out the daily duty, and watch someone each night, when people do what they actually want to do.</p>
+  <div class="h"><p style="margin:0">In the end, you'll have to say what drove each of them.</p>${q('goal')}</div>${tb('goal')}</div>
   <div class="panel"><h3>Settings</h3>
   <div class="h lab"><span>Mode</span>${q('mode')}</div>${tb('mode')}${seg('mode',[['voyage','Voyage'],['endless','Endless']])}
   <div class="h lab"><span>Drives</span>${q('level')}</div>${tb('level')}${seg('level',[[1,'Level 1<br>6 drives'],[2,'Level 2<br>9 drives'],[3,'Level 3<br>12 drives']])}
   <div class="h lab"><span>Persona depth</span>${q('depth')}</div>${tb('depth')}${seg('depth',[[1,'One drive'],[2,'Two drives']])}
   <div class="h lab"><span>Crew</span>${q('crew')}</div>${tb('crew')}${seg('n',[4,5,6,7,8].map(v=>[v,v,false]))}
-  ${hard?'<p class="small coral">Brutal: at these settings even a perfect observer reads under half the crew.</p>':''}
+  ${hard?'<p class="small coral">Brutal: at these settings even a perfect observer would read less than half the crew.</p>':''}
   <details><summary>The ${D.length} drives in play</summary>${drivesList(D)}</details></div>
   <div class="panel"><label for="seed" class="small dim" style="margin-top:0">Voyage code (blank for a new one)</label><input id="seed" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="random">
   <button class="go" data-act="start">Come aboard</button>
@@ -160,7 +160,7 @@ function drivesList(D){
 }
 function drivesView(){
   const D=S.drivesFor(g.cfg.level);
-  return `<h2>The drives</h2><p class="small dim">Level ${g.cfg.level}: ${D.length} drives in play. No two crewmates share a main drive${g.cfg.depth===2?'. A second drive can match someone else\'s main one':''}. Nobody ever claims a drive marked “never admitted”.</p>
+  return `<h2>The drives</h2><p class="small dim">Level ${g.cfg.level}: ${D.length} drives in play. Two crewmates can occasionally share a main drive${g.cfg.depth===2?', and a second drive can match someone else’s main one':''}. Nobody ever claims a drive marked “never admitted”.</p>
   <div class="panel">${drivesList(D)}</div>
   <div class="panel"><h3>How to read people</h3><ul class="small">
   <li>Claims ${q('claims')}${tb('claims')}</li><li>Watching ${q('watch')}${tb('watch')}</li><li>Strength and strain ${q('strength')}${tb('strength')}</li><li>Mood and trust ${q('mood')}${tb('mood')}</li>${g.cfg.depth===2?`<li>Second drives ${q('depth')}${tb('depth')}</li>`:''}</ul></div>
@@ -196,12 +196,12 @@ function dayView(){
 function reportView(){
   const c=id=>byId(id),line=(id,t,extra)=>`<div class="who">${portrait(c(id))}<div><b>${esc(c(id).name)}</b> ${esc(t)}${extra||''}</div></div>`;
   const nights=rep.night.length?rep.night.map(n=>n.text===null?`<p class="dim">${esc(c(n.id).name)} was laid up and did nothing.</p>`:
-    line(n.id,n.text,`<div class="small dim">Weakest at the time: ${n.weak.length===g.crew.length-1?'nobody stood out':n.weak.map(nm).map(esc).join(', ')}.</div>${n.noticed?'<div class="small coral">They knew you were there.</div>':''}`)).join(''):'<p class="dim">You slept. Whatever happened, happened.</p>';
+    line(n.id,n.text,`<div class="small dim">Weakest at the time: ${n.weak.length===g.crew.length-1?'nobody stood out':n.weak.map(nm).map(esc).join(', ')}.</div>${n.noticed?'<div class="small coral">They knew you were there.</div>':''}`)).join(''):'<p class="dim">You slept through the night, so whatever happened, happened.</p>';
   const d=rep.duty,dutyTxt=d.none?`<p class="dim">Left undone. Stores ${signed(rep.dutyStores)}.</p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`);
   const btn=g.over?'Make your call':g.portDue?'Dock at port':'Next day';
   return `<h2>Day ${rep.day}: ${esc(rep.title)}</h2><p class="small dim">${esc(rep.text)}</p><p class="amber">${esc(rep.choice)}</p><p>${esc(rep.outcome)}</p>
-  <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much.</p>'}</div>
-  <div class="panel"><h3>In front of you</h3>${rep.pub.map(p=>line(p.id,p.text,p.quip?`<div class="small dim">“${esc(p.quip)}”</div>`:'')).join('')||'<p class="dim">Everyone is laid up.</p>'}</div>
+  <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much of a reaction.</p>'}</div>
+  <div class="panel"><h3>In front of you</h3>${rep.pub.map(p=>line(p.id,p.text,p.quip?`<div class="small dim">“${esc(p.quip)}”</div>`:'')).join('')||'<p class="dim">Everyone is laid up, so nobody does anything.</p>'}</div>
   <div class="panel"><h3>Duty: ${esc(d.name)}</h3>${dutyTxt}</div>
   <div class="panel"><h3 class="teal">After lights out</h3>${nights}</div>
   <div class="panel"><h3>Morning count</h3><table>
@@ -228,7 +228,7 @@ function historyOf(c){
 function notesView(call){
   const aboard=g.crew;
   return `<h2>${call?(g.end==='mutiny'?'The crew takes the ship':g.end==='drift'?'Adrift':'Before they disembark'):'Crew notes'}</h2>
-  <p class="small dim">${call?(g.end==='mutiny'?'Most of the crew has stopped trusting you. Before they put you off at the station, name what drove each of them.':g.end==='drift'?'Nobody can stand. Before the rescue beacon is answered, name what drove each of them.':'Name what drove each of them.'):'Reads can change any time.'} No two share a main drive.</p>
+  <p class="small dim">${call?(g.end==='mutiny'?'Most of the crew has stopped trusting you. Before they put you off at the station, say what you think drove each of them.':g.end==='drift'?'Nobody is left on their feet. Before anyone answers the rescue beacon, say what you think drove each of them.':'Say what you think drove each of them.'):'Reads can change any time.'} Two people can share a drive, though it’s unusual.</p>
   <div class="h"><span class="small dim">Your reads are saved to the logbook daily.</span>${q('notes')}</div>${tb('notes')}
   ${aboard.map(c=>`<div class="panel"><div class="who" style="margin-top:0">${portrait(c)}<div><b>${esc(c.name)}</b> <span class="dim">${c.role.name}</span>
   <div class="small">${esc(c.quirk)}</div><div class="small amber">Says: “${C.DRIVES[c.claim].claim}”</div>
@@ -242,7 +242,7 @@ function notesView(call){
 function portView(){
   const info=S.portInfo(g),c=byId(info.leave);
   if(info.mutiny)return `<h2>Day ${g.day-1}: ${esc(info.station)}</h2><canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
-  <div class="panel"><h3 class="coral">Mutiny</h3><p>Before you've tied up, the crew is waiting at the airlock. Most of them have had enough of you. They're taking the ship.</p></div>
+  <div class="panel"><h3 class="coral">Mutiny</h3><p>Before you've even tied up, the crew is waiting at the airlock. Most of them have had enough of you, and they're taking the ship.</p></div>
   <button class="go" data-act="mutiny">Make your final calls</button>`;
   return `<h2>Day ${g.day-1}: ${esc(info.station)}</h2><canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
   <div class="panel"><div class="h"><h3>Someone is leaving</h3>${q('port')}</div>${tb('port')}
@@ -283,7 +283,7 @@ function score(){let ok=0,tot=0;const add=(c,gs)=>{tot+=g.cfg.depth===2?2:1;if(g
 function revealView(){
   const sc=score(),endless=g.cfg.mode==='endless',best=store.best()[S.cfgCode(g.cfg)];
   const up=g.crew.filter(c=>c.str>0).length,frac=sc.ok/Math.max(1,sc.tot);
-  const verdict=frac>=.99?'You knew exactly who you sailed with.':frac>=.7?'You read most of the room.':frac>=.45?'Some of them made sense to you.':frac>0?'You mostly sailed with strangers.':'You sailed with strangers.';
+  const verdict=frac>=.99?'You knew exactly who you sailed with.':frac>=.7?'You read most of the room.':frac>=.45?'Some of them made sense to you.':frac>0?'Most of them stayed strangers to you.':'They all stayed strangers to you.';
   return `<h2>${endless?(g.end==='mutiny'?'Mutiny':'Adrift'):esc(g.planet)}</h2>
   <p class="px amber" style="font-size:20px">${sc.ok} of ${sc.tot} read correctly</p><p>${verdict}</p>
   <p class="small dim">${endless?`You lasted ${g.day} days and ${g.port} port${g.port===1?'':'s'}.${best?' Best at these settings: '+best.days+' days, '+best.ok+'/'+best.tot+' reads.':''}`:`${up} of ${g.crew.length} walked off the ship. ${g.stores} stores left.`} Voyage ${esc(code())}.</p>
@@ -323,7 +323,7 @@ function logView(){
     ${ch.length?`<p class="small"><span class="teal">Your reads:</span> ${ch.join('; ')}</p>`:''}
     <details><summary>Everyone in the open</summary><ul class="small">${r.pub.map(p=>`<li>${esc(nm(p.id))} ${esc(p.text)}</li>`).join('')}</ul></details></div>`;}).join('');
   return `<h2>Logbook</h2><p class="small dim">Newest first. Your reads are recorded when you end each day.</p>
-  ${body||'<div class="panel"><p class="dim">Nothing yet. End your first day.</p></div>'}
+  ${body||'<div class="panel"><p class="dim">Nothing here yet. End your first day and it will start filling in.</p></div>'}
   <button class="go" data-act="back">Back</button>`;
 }
 

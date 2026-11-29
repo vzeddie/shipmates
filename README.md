@@ -1,8 +1,8 @@
 # Shipmates
 
-A pixel-art crew-psychology game. You captain a small ship and try to work out what each crewmate really wants, from what they do rather than what they say.
+A pixel-art crew-psychology game where you captain a small ship and try to work out what each crewmate really wants, going by what they do rather than what they say.
 
-Open `index.html` in a browser. No build step, no dependencies. Everything runs client-side and saves to localStorage.
+Open `index.html` in a browser. There's no build step and no dependencies, and it all runs client-side and saves progress to localStorage.
 
 ## Settings
 
@@ -13,7 +13,7 @@ Open `index.html` in a browser. No build step, no dependencies. Everything runs 
 
 ## Voyage codes
 
-Runs are seeded and deterministic: `seed-<v|e><level><a|b><crew>`, for example `81y1d-v1a4`. `v`/`e` is voyage/endless, `a`/`b` is depth 1/2.
+Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew>`, for example `81y1d-v1a4`. `v`/`e` is voyage/endless, `a`/`b` is depth 1/2.
 
 ## Files
 

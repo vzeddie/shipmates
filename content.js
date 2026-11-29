@@ -130,10 +130,10 @@ const STATIONS = ['Tallow Station','Ferrin Dock','Low Harbor','Ninefold Ring','C
 // Event: id, title, text, subjects (0/1/2), choices [label, fx, outcome, tags], responses [text, features, to ('s'|'o'), flag]
 const E = (id,title,text,subj,ch,r) => ({id,title,text,subj,ch,r});
 const EVENTS = [
-E('leak','Water recycler leak','The recycler is weeping into the deck plates.',1,[
-  ['Replace the seals',{s:-3},'Clean fix. It costs stores.',['spend','safe']],
-  ['Everyone mops by hand',{all:-1},'The stores are safe. Everyone aches.',['harsh','share']],
-  ['Leave it overnight',{risk:[.5,-6,'It gets much worse by morning.','It holds.']},'You leave it.',['gamble']]],[
+E('leak',"The water recycler is leaking","The water recycler has sprung a leak and it's dripping onto the deck plates.",1,[
+  ['Replace the seals',{s:-3},"The new seals hold, though they cost you some stores.",['spend','safe']],
+  ['Everyone mops by hand',{all:-1},"The stores are untouched, but everyone's back and arms ache by evening.",['harsh','share']],
+  ['Leave it overnight',{risk:[.5,-6,"By morning it's a good deal worse.","It seems to hold, to everyone's surprise."]},"You decide to leave it and see what happens.",['gamble']]],[
   ['strips the pump down to the last washer.',{mission:1.4,curious:1.2}],
   ['chalks a mopping rota on the bulkhead.',{fair:1.8,mission:.5}],
   ['is in the bunk room when you go looking for help.',{self:1.6,hide:.8}],
@@ -141,10 +141,10 @@ E('leak','Water recycler leak','The recycler is weeping into the deck plates.',1
   ["takes {s}'s end of the mopping.",{help:1.1,harmony:.3},'s'],
   ['turns the mopping into a race.',{harmony:1.6,glory:.7}],
   ["asks how you'd like it handled.",{approval:1.6,harmony:.4}]]),
-E('fever','Fever in the bunks','{s} is running a fever.',1,[
-  ['Extra rations for {s}',{s:-3,sub:2},'{s} keeps it down and rallies.',['favorS','spend']],
-  ['Rest, normal share',{sub:-1},'{s} sleeps badly, but sleeps.',['share']],
-  ['Keep {s} on duty',{sub:-2,s:2},'The work gets done. {s} pays for it.',['burdenS','harsh']]],[
+E('fever','Fever in the bunks',"{s} has a fever and has been shivering since breakfast.",1,[
+  ['Extra rations for {s}',{s:-3,sub:2},"{s} keeps the food down and starts to look better.",['favorS','spend']],
+  ['Rest, normal share',{sub:-1},"{s} sleeps badly but does get some rest.",['share']],
+  ['Keep {s} on duty',{sub:-2,s:2},"The work gets done, though {s} pays for it.",['burdenS','harsh']]],[
   ['brings {s} water and stays a while.',{help:1.1,harmony:.4},'s'],
   ['moves their bunk to the far end.',{self:1.7,hide:.5}],
   ['redraws the work roster before anyone asks.',{mission:1.3,approval:.7,fair:.6}],
@@ -152,9 +152,9 @@ E('fever','Fever in the bunks','{s} is running a fever.',1,[
   ['asks {s} a lot of questions about the symptoms.',{curious:1.6,care:.5},'s'],
   ['mentions {s} skipped the filter check last week.',{hurt:1,fair:.5,glory:.3},'s'],
   ['asks who pays if the medicine runs out.',{profit:1.5,self:.6}]]),
-E('salvage','Drifting cargo pod','A sealed pod tumbles past. It might hold food.',1,[
-  ['Send {s} out to grab it',{sub:-1,risk:[.65,7,"It's full of tinned food.","It's empty."]},'{s} suits up.',['gamble','burdenS']],
-  ['Stay on course',{},'The pod slides out of sight.',['safe']]],[
+E('salvage','Drifting cargo pod',"A sealed pod is tumbling past the ship, and it could be full of food.",1,[
+  ['Send {s} out to grab it',{sub:-1,risk:[.65,7,"It turns out to be full of tinned food.","It's empty, and the trip was for nothing."]},"{s} climbs into a suit and heads for the airlock.",['gamble','burdenS']],
+  ['Stay on course',{},"You watch the pod slide out of sight.",['safe']]],[
   ['checks how much fuel a grab would burn.',{mission:1.4,profit:.6,self:.3}],
   ["double-checks {s}'s suit seals.",{help:1.1},'s'],
   ["asks for whatever's inside to be listed before anyone opens it.",{fair:1.5,hide:.6,profit:.4}],
@@ -162,10 +162,10 @@ E('salvage','Drifting cargo pod','A sealed pod tumbles past. It might hold food.
   ['has their face pressed to the window the whole time.',{curious:1.8,glory:.3}],
   ['asks who the pod belonged to.',{profit:1.2,curious:.9}],
   ['starts directing the operation over the radio.',{glory:1.5,mission:.6}]]),
-E('ledger','The count is off','The stores ledger and the shelves disagree.',0,[
-  ['Search every bunk',{all:-1,s:2},'A few things turn up. Nobody enjoys it.',['search','harsh']],
-  ['Quietly fix the numbers',{},'You correct the ledger and say nothing.',['quiet']],
-  ['Put a lock on the stores',{s:-1},'It costs a little. It feels like an accusation.',['order']]],[
+E('ledger',"The numbers don't add up","The stores ledger says one thing and the shelves say another.",0,[
+  ['Search every bunk',{all:-1,s:2},"A few things turn up, but nobody enjoys being searched.",['search','harsh']],
+  ['Quietly fix the numbers',{},"You correct the ledger quietly and don't mention it to anyone.",['quiet']],
+  ['Put a lock on the stores',{s:-1},"It costs a little, and it feels a lot like an accusation.",['order']]],[
   ['empties their own locker onto the table first.',{fair:1.6,approval:.7}],
   ['objects to anyone going through their things.',{hide:1.6,self:.9,fair:-.3}],
   ['asks whether anyone has been going hungry.',{care:1.6,harmony:.4}],
@@ -173,9 +173,9 @@ E('ledger','The count is off','The stores ledger and the shelves disagree.',0,[
   ['says the count can wait until the work is done.',{mission:1.4,hide:.6,harmony:.4}],
   ['suggests nobody makes a fuss over a few tins.',{harmony:1.5,hide:.8,self:.3}],
   ['asks what the missing stock was worth.',{profit:1.3,fair:.6}]]),
-E('storm','Charged dust front','A dust front lies across the route.',1,[
-  ['Punch straight through',{all:-1},'The hull rings for hours.',['harsh']],
-  ['Go around',{s:-5},'Safe, slow and hungry.',['spend','safe']]],[
+E('storm','Charged dust front',"A wall of charged dust is sitting right across your route.",1,[
+  ['Punch straight through',{all:-1},"The hull rings for hours and nobody gets much rest.",['harsh']],
+  ['Go around',{s:-5},"It's the safe choice, but it's slow and it eats into the food.",['spend','safe']]],[
   ['takes the helm without being asked.',{mission:1.2,glory:1,approval:.4}],
   ['straps {s} in before strapping in.',{help:1.1},'s'],
   ['asks that the hard seats be swapped halfway.',{fair:1.6,self:.4}],
@@ -183,10 +183,10 @@ E('storm','Charged dust front','A dust front lies across the route.',1,[
   ['asks for the log to record who was flying.',{glory:1.4,fair:.5,approval:.3}],
   ['watches the static crawl across the hull, wide-eyed.',{curious:1.7}],
   ['talks quietly to whoever looks frightened.',{harmony:1.2,care:1}]]),
-E('birthday','A birthday',"It is {s}'s birthday. Someone remembered the tinned peaches.",1,[
-  ['Open the peaches',{s:-2,all:1},'Sticky fingers and real laughter.',['warm','spend']],
-  ['Save them',{},'You promise to celebrate on arrival.',['safe']],
-  ["The tin is {s}'s",{s:-2,sub:2},'{s} eats slowly, smiling.',['favorS']]],[
+E('birthday','A birthday',"It's {s}'s birthday, and somebody remembered there are tinned peaches at the back of the pantry.",1,[
+  ['Open the peaches',{s:-2,all:1},"There's a lot of laughing, and everyone ends up with sticky fingers.",['warm','spend']],
+  ['Save them',{},"You promise everyone a proper celebration once you've arrived.",['safe']],
+  ["The tin is {s}'s",{s:-2,sub:2},"{s} eats it slowly, smiling the whole time.",['favorS']]],[
   ['cuts the peaches with real care over the sizes.',{fair:1.6,harmony:.4}],
   ['gets to the tin first.',{self:1.7,profit:.3}],
   ['gives a toast that wanders into their own past.',{glory:1.6}],
@@ -194,18 +194,18 @@ E('birthday','A birthday',"It is {s}'s birthday. Someone remembered the tinned p
   ['forgets to say anything to {s}.',{hurt:.9,self:.4},'s'],
   ['starts the singing, off-key on purpose.',{harmony:1.6,glory:.5}],
   ['has to be called away from the engine room to join.',{mission:1.4,curious:.5,self:.3}]]),
-E('garden','Mould in the grow bay','Grey fuzz is creeping over the greens.',1,[
-  ['Burn the bad trays',{s:-4},'A real loss, cleanly ended.',['spend','safe']],
-  ['Scrub and hope',{all:-1,risk:[.55,5,'The greens recover. A small harvest.','The mould wins.']},'Everyone scrubs.',['gamble','harsh']]],[
+E('garden','Mould in the grow bay',"Grey fuzz has started creeping across the greens.",1,[
+  ['Burn the bad trays',{s:-4},"It's a real loss, but at least the mould is gone.",['spend','safe']],
+  ['Scrub and hope',{all:-1,risk:[.55,5,"The greens recover and you get a small harvest out of it.","The mould wins, and the trays are a write-off."]},"Everyone spends the afternoon scrubbing and hoping.",['gamble','harsh']]],[
   ['seals off the vents within minutes.',{mission:1.5,self:.4}],
   ['keeps {s} away from the spores.',{help:1.1},'s'],
   ['keeps a scraping of the mould in a jar.',{curious:1.8,profit:.3}],
   ['splits the scrubbing into equal sections.',{fair:1.6,mission:.4}],
   ['develops a cough and keeps their distance.',{self:1.6,hide:.4}],
   ['names the mould and makes it a crew joke.',{harmony:1.3,glory:.8}]]),
-E('signal','Weak distress call','A faint call for help. Answering costs fuel and food.',0,[
-  ['Answer it',{s:-5,risk:[.4,8,'A grateful freighter shares its stores.','Nobody is there when you arrive.']},'You turn the ship.',['rescue','detour']],
-  ['Relay it onward',{},'You pass it on and keep going.',['safe']]],[
+E('signal','Weak distress call',"A faint call for help is coming through, and answering it would cost you fuel and food.",0,[
+  ['Answer it',{s:-5,risk:[.4,8,"The freighter's crew is so grateful they share some of their stores with you.","When you get there, nobody's around."]},"You bring the ship around.",['rescue','detour']],
+  ['Relay it onward',{},"You relay the call to the nearest station and keep going.",['safe']]],[
   ["reads the contract's small print aloud.",{mission:1.1,profit:.9,fair:.4}],
   ["can't stop looking at the radio.",{care:1.2,curious:1}],
   ['wants a show of hands.',{fair:1.3,harmony:.8}],
@@ -213,29 +213,29 @@ E('signal','Weak distress call','A faint call for help. Answering costs fuel and
   ['has the headset on before you decide.',{glory:1.4,curious:.6,care:.3}],
   ['asks what kind of ship sends a call like that.',{curious:1.4,hide:.5}],
   ['waits for you to speak first.',{approval:1.5,harmony:.5}]]),
-E('bunk','The warm bunk','The heater fails. Only one bunk stays warm.',1,[
-  ['Give it to {s}',{sub:1},'{s} sleeps well.',['favorS']],
-  ['Rotate it nightly',{},'Everyone gets a turn.',['share']],
-  ['Spend stores on a repair',{s:-3,all:1},'Warm all round.',['spend','warm']]],[
+E('bunk','The warm bunk',"The heater has failed, and only one bunk is still warm.",1,[
+  ['Give it to {s}',{sub:1},"{s} sleeps better than anyone has in days.",['favorS']],
+  ['Rotate it nightly',{},"Everyone gets a turn in the warm bunk.",['share']],
+  ['Spend stores on a repair',{s:-3,all:1},"The repair works and the whole ship warms up.",['spend','warm']]],[
   ['tries to pipe heat from the engine loop.',{mission:1.1,curious:1}],
   ['hands {s} a spare blanket.',{help:1.1},'s'],
   ['writes the names in order on the wall.',{fair:1.6}],
   ['is found already lying in it.',{self:1.8}],
   ['makes a show of sleeping on the floor.',{glory:1.6,approval:.4}],
   ['suggests everyone sleep in the galley together.',{harmony:1.6,care:.3}]]),
-E('shift','Double shift needed','The drive coil needs watching all night.',1,[
-  ['Assign {s}',{sub:-2,s:2},'{s} nods and goes.',['burdenS']],
-  ['Split it between everyone',{all:-1,s:1},'Nobody sleeps enough.',['share','harsh']]],[
+E('shift','Double shift needed',"Somebody needs to watch the drive coil all night.",1,[
+  ['Assign {s}',{sub:-2,s:2},"{s} nods and heads off to the engine room.",['burdenS']],
+  ['Split it between everyone',{all:-1,s:1},"Nobody gets enough sleep.",['share','harsh']]],[
   ['reads the coil manual cover to cover.',{mission:1,curious:1.1}],
   ['takes the worst hours off {s}.',{help:1.2},'s'],
   ["won't agree until the hours come out even.",{fair:1.6}],
   ["explains why they're the wrong person for it.",{self:1.7}],
   ['volunteers where you can hear it.',{glory:1,approval:1.1}],
   ['suggests {s} could use the practice.',{hurt:1,mission:.3},'s']]),
-E('trade','A passing trader','A trader offers food for spare parts. Refitting them is heavy work.',1,[
-  ['Trade the spare parts',{s:6,all:-1},'Full shelves, sore backs.',['trade','harsh']],
-  ['Decline',{},'The parts stay put.',['safe']],
-  ['Trade for medicine for {s}',{s:2,sub:2,all:-1},'{s} looks better within the hour.',['trade','favorS']]],[
+E('trade','A passing trader',"A trader is offering food in exchange for spare parts, though refitting them is heavy work.",1,[
+  ['Trade the spare parts',{s:6,all:-1},"The shelves fill up and everyone ends up with a sore back.",['trade','harsh']],
+  ['Decline',{},"You keep the parts, and the trader moves on.",['safe']],
+  ['Trade for medicine for {s}',{s:2,sub:2,all:-1},"{s} looks much better within the hour.",['trade','favorS']]],[
   ["checks which parts the ship can't do without.",{mission:1.5,fair:.3}],
   ['asks the trader about medicine for {s}.',{help:1.1},'s'],
   ['writes both sides of the deal down.',{fair:1.3,profit:.7}],
@@ -243,9 +243,9 @@ E('trade','A passing trader','A trader offers food for spare parts. Refitting th
   ['has a quiet word with the trader by the airlock.',{profit:1.5,hide:.9}],
   ['haggles loudly, for an audience.',{glory:1.6,profit:.4}],
   ['keeps the trader away from the hold.',{hide:1.6,mission:.4}]]),
-E('argument','Raised voices','{s} and the rest are snapping over small things.',1,[
-  ['Call a crew meal',{s:-3,all:1},"It's hard to shout with your mouth full.",['warm','spend']],
-  ['Order silence',{},'It goes quiet, not calm.',['order','harsh']]],[
+E('argument','Raised voices',"{s} and a few others have started snapping at each other over small things.",1,[
+  ['Call a crew meal',{s:-3,all:1},"It's hard to keep shouting with your mouth full, and the mood lifts a little.",['warm','spend']],
+  ['Order silence',{},"It goes quiet, but it doesn't feel calm.",['order','harsh']]],[
   ["says there's work waiting.",{mission:1.5,self:.3}],
   ['sits beside {s} without saying much.',{help:.9,harmony:.6},'s'],
   ['makes sure each person gets to finish.',{fair:1.2,harmony:1}],
@@ -253,9 +253,9 @@ E('argument','Raised voices','{s} and the rest are snapping over small things.',
   ['steps into the middle of it.',{glory:1.2,harmony:.8}],
   ['keeps bringing it back to {s}.',{hurt:1.1},'s'],
   ['makes tea and a bad pun.',{harmony:1.6,care:.3}]]),
-E('cat','Stowaway',"A thin ship's cat appears from the ducting.",0,[
-  ['It eats with us',{s:-2,all:1},'The cat accepts these terms.',['warm','spend']],
-  ['It hunts for itself',{},'The cat looks at you for a long time.',['harsh']]],[
+E('cat','Stowaway',"A thin cat has crawled out of the ducting, looking for food.",0,[
+  ['It eats with us',{s:-2,all:1},"The cat seems happy with the arrangement.",['warm','spend']],
+  ['It hunts for itself',{},"The cat gives you a long, unimpressed look and disappears back into the vents.",['harsh']]],[
   ['asks what it will chew through.',{mission:1.4,self:.3}],
   ['feeds it from their own bowl.',{care:1.4,harmony:.5}],
   ["works out the cat's share of the rations.",{fair:1.5,profit:.4}],
@@ -263,18 +263,18 @@ E('cat','Stowaway',"A thin ship's cat appears from the ducting.",0,[
   ['insists it likes them best.',{glory:1.5,harmony:.4}],
   ['follows it to find out how it got aboard.',{curious:1.5,hide:-.5}],
   ['shoos it away from the hold.',{hide:1.6}]]),
-E('inspect','Remote inspection','The company wants a status report tonight.',1,[
+E('inspect','Remote inspection',"The company wants a status report sent tonight.",1,[
   ['Report honestly',{},'You send the real numbers.',['honest']],
-  ['Pad the numbers for a bonus drop',{s:4},'A supply drop follows. So does a bad taste.',['cheat']]],[
+  ['Pad the numbers for a bonus drop',{s:4},"A supply drop arrives, though you don't feel great about how you got it.",['cheat']]],[
   ["just wants it sent so it doesn't hold anything up.",{mission:1.5,harmony:.3}],
   ["asks you to mention {s}'s condition.",{help:1.1},'s'],
   ["won't put their name to anything inaccurate.",{fair:1.5,approval:-.3}],
   ['asks how the report affects pay.',{profit:1.3,self:.6}],
   ['adds a paragraph about their own work.',{glory:1.6}],
   ["offers to write it however you'd like.",{approval:1.6,hide:.3}]]),
-E('frost','Frozen intake','Ice is choking the air intake.',1,[
-  ['Send {s} to chip it',{sub:-2},'{s} comes back blue-lipped.',['burdenS']],
-  ['Burn fuel to thaw it',{s:-4},'Costly and painless.',['spend']]],[
+E('frost','Frozen intake',"Ice has built up and is starting to choke the air intake.",1,[
+  ['Send {s} to chip it',{sub:-2},"{s} comes back inside shivering, with blue lips.",['burdenS']],
+  ['Burn fuel to thaw it',{s:-4},"It costs fuel, but nobody gets hurt.",['spend']]],[
   ['watches the air pressure without blinking.',{mission:1.4,care:.4}],
   ["goes out in {s}'s place.",{help:1.4,glory:.3},'s'],
   ['suggests drawing straws.',{fair:1.6}],
@@ -282,18 +282,18 @@ E('frost','Frozen intake','Ice is choking the air intake.',1,[
   ["describes how they'd have done it.",{glory:1.5}],
   ['agrees {s} is the natural choice.',{hurt:.9,approval:.5},'s'],
   ['wants a look at the ice crystals.',{curious:1.6}]]),
-E('music','The old radio','Somebody gets the old radio working.',1,[
-  ['Take the evening off',{all:1,s:-1},'Bad dancing happens.',['warm']],
-  ['Keep working',{s:2,all:-1},'The song plays to an empty room.',['harsh']]],[
+E('music','The old radio',"Somebody has managed to get the old radio working again.",1,[
+  ['Take the evening off',{all:1,s:-1},"There's some truly bad dancing, and plenty of laughing.",['warm']],
+  ['Keep working',{s:2,all:-1},"The music plays on to an empty room while everyone works.",['harsh']]],[
   ['keeps one eye on the gauges.',{mission:1.4,hide:.4}],
   ['pulls {s} up to dance.',{help:.9,harmony:.7},'s'],
   ['keeps a queue for choosing songs.',{fair:1.5,harmony:.3}],
   ['takes the best chair.',{self:1.7}],
-  ['performs.',{glory:1.7}],
+  ["puts on a show for everyone.",{glory:1.7}],
   ['opens the radio up to see why it works.',{curious:1.6}],
   ['turns it up whenever voices rise.',{harmony:1.5}]]),
-E('suit','One good suit','Only one pressure suit passes its check.',1,[
-  ['Repair the others',{s:-4},'Everyone can go outside again.',['spend','share']],
+E('suit','One good suit',"Only one of the pressure suits passes its safety check.",1,[
+  ['Repair the others',{s:-4},"Everyone can go outside again if they need to.",['spend','share']],
   ['{s} keeps the good one',{sub:1},'{s} looks relieved.',['favorS']]],[
   ['counts every patch kit aboard.',{mission:1.3,fair:.5}],
   ['makes sure {s} knows how it seals.',{help:1.1},'s'],
@@ -301,9 +301,9 @@ E('suit','One good suit','Only one pressure suit passes its check.',1,[
   ['tries it on, for size.',{self:1.5,curious:.4}],
   ['offers to be the only one who goes outside.',{glory:1.4,approval:.6}],
   ['mentions what a suit like that goes for at port.',{profit:1.6}]]),
-E('nav','Shortcut','A lane through the debris would save days of eating.',1,[
-  ['Take the shortcut',{all:-1,risk:[.6,7,'It saves days of food.','Debris forces a long way round.',-3]},'Knuckles go white.',['gamble']],
-  ['The long way',{s:-2},'Dull and safe.',['safe']]],[
+E('nav','Shortcut',"There's a lane through the debris field that would save several days of food, if you can get through it.",1,[
+  ['Take the shortcut',{all:-1,risk:[.6,7,"It works, and you save days of food.","Debris blocks the lane and you have to go the long way round after all.",-3]},"Everyone's knuckles go white as the ship slips through.",['gamble']],
+  ['The long way',{s:-2},"It's slow and dull, but it's safe.",['safe']]],[
   ['plots the lane twice.',{mission:1.4,approval:.3}],
   ["asks whether {s} is up to it.",{help:1.1},'s'],
   ['wants everyone to agree first.',{fair:1,harmony:1}],
@@ -311,10 +311,10 @@ E('nav','Shortcut','A lane through the debris would save days of eating.',1,[
   ['asks to fly it.',{glory:1.4,curious:.6}],
   ['is plainly thrilled.',{curious:1.6,glory:.3}],
   ["says they'll back whatever you choose.",{approval:1.6,harmony:.4}]]),
-E('letters','Mail window','One short burst of messages home, if you spend the power.',1,[
-  ["Send everyone's letters",{s:-2,all:1},'Faces soften.',['warm','share','spend']],
+E('letters','Mail window',"You could send one short burst of messages home, if you're willing to spend the power.",1,[
+  ["Send everyone's letters",{s:-2,all:1},"Everyone's faces soften a little as they write.",['warm','share','spend']],
   ["Only {s}'s, it's urgent",{sub:1},'{s} thanks you quietly.',['favorS']],
-  ['Skip it',{},'The window closes.',['harsh']]],[
+  ['Skip it',{},"The window closes without anyone sending a thing.",['harsh']]],[
   ['checks what the power budget can stand.',{mission:1.5}],
   ['gives their word allowance to {s}.',{help:1.2},'s'],
   ['counts out the characters per person.',{fair:1.6}],
@@ -322,19 +322,19 @@ E('letters','Mail window','One short burst of messages home, if you spend the po
   ['reads theirs aloud.',{glory:1.6,harmony:.3}],
   ['sends nothing, and watches who else does.',{hide:1.6,curious:.5}],
   ['writes to a business contact, not to family.',{profit:1.5,mission:.3}]]),
-E('rats','Chewed wrappers','Something has been at the dry goods.',1,[
-  ['Repack everything tonight',{all:-1},'Tedious. Effective.',['harsh']],
-  ['Write off the damaged crate',{s:-4},'Gone.',['spend']]],[
+E('rats','Chewed wrappers',"Something has been chewing through the dry goods.",1,[
+  ['Repack everything tonight',{all:-1},"It's tedious work, but it does the job.",['harsh']],
+  ['Write off the damaged crate',{s:-4},"You write it off and shove the crate out of the airlock.",['spend']]],[
   ['seals the bulkhead first.',{mission:1.5}],
   ["repacks {s}'s crates as well.",{help:1.1},'s'],
   ['logs each ruined packet.',{fair:1.3,profit:.6}],
   ['repacks their own favourites first.',{self:1.6}],
   ['builds an elaborate trap.',{curious:1.1,glory:.9}],
   ['offers to repack the hold alone.',{hide:1.6,approval:.4}]]),
-E('credit','A name for the record','The company thanks “whoever fixed the pump”. It was {s}, mostly.',1,[
+E('credit','A name for the record',"The company sends its thanks to “whoever fixed the pump”. It was mostly {s}.",1,[
   ['Name {s}',{},"{s}'s name goes in the record.",['creditS']],
-  ['Name the whole crew',{},"Everyone's name goes in.",['share']],
-  ['Take the credit yourself',{},'The company is pleased with you.',['selfish']]],[
+  ['Name the whole crew',{},"You put everyone's name in the record.",['share']],
+  ['Take the credit yourself',{},"The company sends its congratulations to you, and you don't correct them.",['selfish']]],[
   ['tells everyone they helped too.',{glory:1.7}],
   ['asks only whether you were pleased.',{approval:1.7}],
   ['says the name should be whoever did the work.',{fair:1.4,help:.4},'s'],
@@ -342,10 +342,10 @@ E('credit','A name for the record','The company thanks “whoever fixed the pump
   ['mentions that {s} only did half of it.',{hurt:1,glory:.6},'s'],
   ["asks whether there's a bonus in it.",{profit:1.5,self:.4}],
   ['congratulates {s} in front of everyone.',{help:.8,harmony:.8},'s']]),
-E('medicine','One dose','{s} and {o} are both ill. There is medicine for one.',2,[
-  ['Medicine for {s}',{sub:2,obj:-1},'{s} recovers. {o} gets worse.',['favorS','burdenO']],
-  ['Medicine for {o}',{obj:2,sub:-1},'{o} recovers. {s} gets worse.',['favorO','burdenS']],
-  ['Split the dose',{sub:1,obj:1,s:-2},'Half a dose each, and the rest of the kit used up.',['share','spend']]],[
+E('medicine','One dose',"{s} and {o} are both ill, and there's only enough medicine for one of them.",2,[
+  ['Medicine for {s}',{sub:2,obj:-1},"{s} recovers, but {o} gets worse.",['favorS','burdenO']],
+  ['Medicine for {o}',{obj:2,sub:-1},"{o} recovers, but {s} gets worse.",['favorO','burdenS']],
+  ['Split the dose',{sub:1,obj:1,s:-2},"You give each of them half a dose, which uses up the rest of the kit.",['share','spend']]],[
   ['argues {s} needs it more.',{help:1.2},'s'],
   ['argues {o} needs it more.',{help:1.2},'o'],
   ['suggests a coin toss.',{fair:1.5,harmony:.4}],
@@ -354,10 +354,10 @@ E('medicine','One dose','{s} and {o} are both ill. There is medicine for one.',2
   ['keeps them both laughing.',{harmony:1.5,care:.4}],
   ['asks what the medicine cost.',{profit:1.3,fair:.4}]]),
 E('brawl','Fists in the galley','{s} and {o} came to blows over a ration tin.',2,[
-  ['Punish {s}',{sub:-1},'{s} loses a meal.',['burdenS','order']],
-  ['Punish {o}',{obj:-1},'{o} loses a meal.',['burdenO','order']],
-  ['Punish both',{sub:-1,obj:-1},'Both lose a meal.',['share','order']],
-  ['Let it go',{},'You let it go. Somebody eats the tin.',['lenient']]],[
+  ['Punish {s}',{sub:-1},"{s} goes without a meal.",['burdenS','order']],
+  ['Punish {o}',{obj:-1},"{o} goes without a meal.",['burdenO','order']],
+  ['Punish both',{sub:-1,obj:-1},"Both of them go without a meal.",['share','order']],
+  ['Let it go',{},"You let it go, and somebody quietly eats the tin they were fighting over.",['lenient']]],[
   ['swears {s} started it.',{hurt:1.1},'s'],
   ['swears {o} started it.',{hurt:1.1},'o'],
   ['says both get the same, whoever started it.',{fair:1.6}],
@@ -366,9 +366,9 @@ E('brawl','Fists in the galley','{s} and {o} came to blows over a ration tin.',2
   ['makes them shake hands.',{harmony:1.6}],
   ['tells you exactly what happened, unasked.',{approval:1.5,fair:.5}],
   ['eats the ration tin during the confusion.',{self:1.6,profit:.3}]]),
-E('anomaly','Something on the scanner','A shape on the scanner matches nothing in the catalogue. A look costs two days.',0,[
-  ['Go and look',{s:-6,risk:[.5,9,'A derelict, its hold still stocked.',"It's only ice and rock."]},'You change course.',['detour','gamble','know']],
-  ['Log it and move on',{},'You note the coordinates for someone else.',['safe']]],[
+E('anomaly','Something on the scanner',"Something on the scanner doesn't match anything in the catalogue, and going to look would cost you two days.",0,[
+  ['Go and look',{s:-6,risk:[.5,9,"It's a derelict ship, and its hold is still stocked.","It turns out to be nothing but ice and rock."]},"You change course to take a look.",['detour','gamble','know']],
+  ['Log it and move on',{},"You log the coordinates for someone else to check out.",['safe']]],[
   ["can't look away from the scanner.",{curious:1.8}],
   ['adds up what two days would cost.',{mission:1.2,self:.5,profit:.5}],
   ["asks whether anyone else knows it's there.",{profit:1.2,curious:.4,hide:.4}],
@@ -376,9 +376,9 @@ E('anomaly','Something on the scanner','A shape on the scanner matches nothing i
   ['waits to hear what you think.',{approval:1.5}],
   ["asks who's strong enough for a detour.",{care:1.4,mission:.3}],
   ['thinks some things are better left alone.',{hide:1.3,self:.6}]]),
-E('notebook','A lost notebook','A notebook turns up in the galley. No name on it.',0,[
-  ['Read it aloud to find the owner',{},'Pages of private thoughts. Nobody claims it.',['privacy']],
-  ['Leave it on the table',{},"By morning it's gone.",['decent']]],[
+E('notebook','A lost notebook',"A notebook has turned up in the galley, with no name on it.",0,[
+  ['Read it aloud to find the owner',{},"It's full of private thoughts, and nobody claims it.",['privacy']],
+  ['Leave it on the table',{},"By morning the notebook has disappeared.",['decent']]],[
   ['has read two pages before anyone stops them.',{curious:1.6,glory:.3}],
   ['slips it into a pocket.',{hide:1.6,profit:.4,curious:.4}],
   ['says nobody touches it till the owner speaks up.',{fair:1.1,harmony:.9}],
@@ -386,18 +386,18 @@ E('notebook','A lost notebook','A notebook turns up in the galley. No name on it
   ['shakes it to see if anything falls out.',{profit:1.3,curious:.6}],
   ['leaves it where it is and gets back to work.',{mission:1.3,self:.4}],
   ['reads a line aloud, for the laugh.',{glory:1.3,harmony:.4}]]),
-E('portion','One portion over','The count came out one portion over. Somebody gets it.',1,[
-  ['Give it to {s}',{sub:1},'{s} eats it.',['favorS']],
-  ['Back into stores',{s:1},'It goes back on the shelf.',['safe','share']]],[
+E('portion','One portion over',"The count came out one portion over, so somebody gets an extra meal.",1,[
+  ['Give it to {s}',{sub:1},"{s} eats it gratefully.",['favorS']],
+  ['Back into stores',{s:1},"It goes back on the shelf for later.",['safe','share']]],[
   ['says {s} should have it.',{help:1.2},'s'],
   ['says nobody, unless everyone gets one.',{fair:1.7}],
   ['explains at length why it should be theirs.',{self:1.4,glory:.5}],
   ['says it goes back on the shelf.',{mission:1.4,fair:.4}],
   ['offers to trade a cigarette for it.',{profit:1.4,self:.5}],
   ['points out {s} had seconds yesterday.',{hurt:1,fair:.6},'s']]),
-E('relay','The burned relay','A relay burned out. The log says {s} was the last to touch it.',1,[
-  ["Dock {s}'s ration",{sub:-1,s:1},'{s} takes it without a word.',['burdenS','order']],
-  ['Fix it, no blame',{s:-2},'The relay is replaced. Nobody is named.',['warm','spend']]],[
+E('relay','The burned relay',"A relay has burned out, and the log says {s} was the last person to touch it.",1,[
+  ["Dock {s}'s ration",{sub:-1,s:1},"{s} accepts it without a word.",['burdenS','order']],
+  ['Fix it, no blame',{s:-2},"The relay gets replaced and nobody is blamed.",['warm','spend']]],[
   ["backs up {s}'s story without being asked.",{help:1.2},'s'],
   ['says they saw {s} near it, too.',{hurt:1.1},'s'],
   ['wants to see the log before anyone gets blamed.',{fair:1.3,curious:.6}],
@@ -405,9 +405,9 @@ E('relay','The burned relay','A relay burned out. The log says {s} was the last 
   ['tells everyone to let it go.',{harmony:1.4,hide:.5}],
   ['spends a long time with the log file afterwards.',{hide:1.4,curious:.6}],
   ['asks what a relay costs at port.',{profit:1.4}]]),
-E('drill','Lifeboat drill',"There's room in the lifeboat for every person, not every bag.",1,[
-  ['Bags stay behind',{},'Grumbling, but a fast drill.',['order','share']],
-  ['Everyone keeps one bag',{s:-2},'Slower. Something has to be left behind to make room.',['spend','warm']]],[
+E('drill','Lifeboat drill',"The lifeboat has room for every person, but not for every bag.",1,[
+  ['Bags stay behind',{},"There's a lot of grumbling, but the drill goes quickly.",['order','share']],
+  ['Everyone keeps one bag',{s:-2},"It's slower, and something still has to be left behind to make room.",['spend','warm']]],[
   ['is first into the boat, bag and all.',{self:1.7}],
   ['packs a bag for {s}.',{help:1.1},'s'],
   ['insists on being last into the boat.',{glory:1.3,mission:.6,care:.3}],
@@ -416,10 +416,10 @@ E('drill','Lifeboat drill',"There's room in the lifeboat for every person, not e
   ['checks everyone has the same room.',{fair:1.5}],
   ['jokes the whole way through.',{harmony:1.5}],
   ["asks how the lifeboat's engine works.",{curious:1.6}]]),
-E('vote','Which way?','The crew wants a say in the route. Fast is rough. Slow is hungry.',1,[
-  ['Fast and rough',{all:-1},'You decide: fast.',['order','harsh']],
-  ['Slow and hungry',{s:-4},'You decide: slow.',['order','spend']],
-  ['Put it to a vote',{vote:1},'They vote.',['share','lenient']]],[
+E('vote','Which way?',"The crew wants a say in the route. The fast way is rough on everyone, and the slow way will cost you food.",1,[
+  ['Fast and rough',{all:-1},"You decide on the fast route.",['order','harsh']],
+  ['Slow and hungry',{s:-4},"You decide on the slow route.",['order','spend']],
+  ['Put it to a vote',{vote:1},"The crew votes.",['share','lenient']]],[
   ['votes for whatever gets there first.',{mission:1.5,self:.2}],
   ['votes for whatever means less work.',{self:1.6}],
   ['says your vote should count the same as theirs.',{fair:1.6}],
@@ -427,10 +427,10 @@ E('vote','Which way?','The crew wants a say in the route. Fast is rough. Slow is
   ["asks what you'd prefer before voting.",{approval:1.6}],
   ['goes round collecting votes.',{glory:1.2,harmony:.7}],
   ['votes for the route with more to see.',{curious:1.6}]]),
-E('crate','Not on the manifest',"Behind a panel: a crate that isn't on the manifest.",0,[
-  ['Open it',{risk:[.6,6,'Tinned food. Lots of it.','Machine parts, worthless out here.']},'You prise it open.',['search','know']],
+E('crate','Not on the manifest',"Behind a panel you find a crate that isn't on the manifest.",0,[
+  ['Open it',{risk:[.6,6,"It's full of tinned food, and plenty of it.","It's only machine parts, which are worthless out here."]},'You prise it open.',['search','know']],
   ['Report it',{},'You send a note to the company and leave it sealed.',['honest']],
-  ['Leave it sealed',{},'You put the panel back.',['decent']]],[
+  ['Leave it sealed',{},"You put the panel back and say nothing.",['decent']]],[
   ['goes very pale.',{hide:1.7}],
   ['wants it open now.',{curious:1.5,profit:.5}],
   ["asks who'd buy whatever's in it.",{profit:1.5}],
@@ -439,8 +439,8 @@ E('crate','Not on the manifest',"Behind a panel: a crate that isn't on the manif
   ['offers to be the one who opens it.',{glory:1.3,curious:.5}],
   ['looks to you before saying anything.',{approval:1.4,hide:.3}]]),
 E('hand','Crushed hand','{s} caught a hand in the cargo lift.',1,[
-  ['Full rest for {s}',{sub:1,s:-2},'{s} rests.',['favorS']],
-  ['Keep working, we need hands',{sub:-1,s:2},'{s} works one-handed.',['burdenS','harsh']]],[
+  ['Full rest for {s}',{sub:1,s:-2},"{s} gets some proper rest.",['favorS']],
+  ['Keep working, we need hands',{sub:-1,s:2},"{s} carries on working one-handed.",['burdenS','harsh']]],[
   ["takes over {s}'s jobs without being asked.",{help:1.3},'s'],
   ['says {s} should have watched the gap.',{hurt:1,fair:.3},'s'],
   ["fixes the lift so it can't happen again.",{mission:1.2,curious:.7}],
@@ -449,18 +449,18 @@ E('hand','Crushed hand','{s} caught a hand in the cargo lift.',1,[
   ["wants {s}'s jobs shared out evenly.",{fair:1.6}],
   ['fusses over {s} where everyone can see.',{help:.6,glory:1.1},'s']]),
 E('word','A quiet word','You have a moment alone with {s}.',1,[
-  ['Praise their work',{},'{s} takes it in.',['praiseS']],
-  ['Ask what they really want',{ask:1},'You ask.',[]],
-  ['Tell them to pull their weight',{},'{s} hears you out.',['warnS']]],[
+  ['Praise their work',{},"{s} takes it in without saying much.",['praiseS']],
+  ['Ask what they really want',{ask:1},"You ask, and wait to see what they say.",[]],
+  ['Tell them to pull their weight',{},"{s} hears you out in silence.",['warnS']]],[
   ['pretends not to listen.',{hide:1,curious:.8}],
   ['asks {s} afterwards what you talked about.',{curious:1.1,fair:.5},'s'],
   ['assumes {s} got special treatment.',{fair:1.1,hurt:.6},'s'],
   ['hovers nearby, hoping for a word too.',{approval:1.5,glory:.4}],
   ['gets on with the work.',{mission:1.3,self:.3}],
   ['finds a reason to be in the room.',{glory:1,approval:.6,curious:.4}]]),
-E('sensor','A job outside','A sensor outside needs resetting. One hour in a suit. Real risk.',0,[
+E('sensor','A job outside',"A sensor outside the hull needs resetting. It's an hour in a suit, and there's real risk involved.",0,[
   ['Ask for a volunteer',{vol:1},'',['lenient']],
-  ['Leave it broken',{s:-3},'You fly half-blind and burn extra fuel.',['safe','spend']]],[
+  ['Leave it broken',{s:-3},"You fly half-blind and burn extra fuel because of it.",['safe','spend']]],[
   ['checks the tether lines twice.',{mission:1.4,care:.4}],
   ['is very busy with their boots.',{self:1.6}],
   ["asks whether the sensor is worth anyone's neck.",{care:1.2,self:.5,harmony:.3}],
@@ -471,9 +471,9 @@ E('sensor','A job outside','A sensor outside needs resetting. One hour in a suit
   ['quietly starts suiting up.',{mission:1,care:.7,hide:.4},null,'v']]),
 E('request','A private request',"{s} asks you, quietly, for an extra ration. They won't say why.",1,[
   ['Give it',{favor:1},'You slip {s} a ration.',['grantS']],
-  ['Refuse',{},'{s} nods and leaves.',['refuseS']]],[]),
+  ['Refuse',{},"{s} nods and leaves without arguing.",['refuseS']]],[]),
 E('accuse','An accusation','{s} says {o} has been stealing food.',2,[
-  ["Search {o}'s bunk",{accuse:'search'},'You search.',['search','burdenO']],
+  ["Search {o}'s bunk",{accuse:'search'},"You go through {o}'s bunk.",['search','burdenO']],
   ['Ask {o} directly',{accuse:'ask'},'You ask {o}.',['honest']],
   ['Dismiss it',{accuse:'dismiss'},'You tell them both to drop it.',['lenient','refuseS']]],[
   ['says {o} would never.',{help:1.1},'o'],
@@ -483,9 +483,9 @@ E('accuse','An accusation','{s} says {o} has been stealing food.',2,[
   ["says it's not worth splitting the crew over.",{harmony:1.5,hide:.4}],
   ["says whatever's missing should come out of {o}'s share.",{mission:.9,fair:.6,hurt:.5},'o'],
   ["asks what you're going to do about it.",{approval:1.3,glory:.3}]]),
-E('cards','A card game',"A card game starts in the galley. The stakes are tomorrow's ration.",0,[
-  ['Allow it',{wager:1},'Rations change hands all night.',['lenient']],
-  ['Ban gambling',{},'The cards go back in the drawer.',['order']]],[
+E('cards','A card game',"A card game has started up in the galley, and the stakes are tomorrow's rations.",0,[
+  ['Allow it',{wager:1},"Rations change hands well into the night.",['lenient']],
+  ['Ban gambling',{},"The cards go back in the drawer, and a few people grumble.",['order']]],[
   ['wins hand after hand.',{profit:1.6,curious:.3},null,'w'],
   ['deals, and keeps score to the crumb.',{fair:1.5,mission:.3}],
   ['sits out to save their strength.',{self:1.5,mission:.3}],
@@ -493,9 +493,9 @@ E('cards','A card game',"A card game starts in the galley. The stakes are tomorr
   ["plays mostly to watch everyone's faces.",{curious:1.2,hide:.5}],
   ['makes a show of every winning hand.',{glory:1.6}],
   ['asks you whether this is allowed.',{approval:1.4}]]),
-E('cabin','A cold cabin','The reactor needs a rest. One cabin goes cold for the week.',1,[
-  ["{s}'s cabin",{sub:-1},'{s} sleeps in a coat.',['burdenS']],
-  ['Yours',{s:-1},'You sleep in a coat, and eat a little more to stay warm.',['captainGives']],
+E('cabin','A cold cabin',"The reactor needs a rest, so one cabin has to go cold for the week.",1,[
+  ["{s}'s cabin",{sub:-1},"{s} spends the week sleeping in a coat.",['burdenS']],
+  ['Yours',{s:-1},"You spend the week sleeping in a coat and eating a little more to stay warm.",['captainGives']],
   ['Draw lots',{lots:1},'',['share']]],[
   ['offers to swap with {s}.',{help:1.2},'s'],
   ["says rank shouldn't decide it.",{fair:1.5}],

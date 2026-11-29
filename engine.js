@@ -243,11 +243,11 @@ function playDay(g,inp){
   if(fx.sub&&s)s.str+=fx.sub;
   if(fx.obj&&o)o.str+=fx.obj;
   if(fx.risk){const [p,v1,t1,t2,v2]=fx.risk;if(R('risk')()<p){evS+=sc(v1);rep.outcome+=' '+t1;}else{if(v2)evS+=sc(v2);rep.outcome+=' '+t2;}}
-  if(fx.vote){if(R('vote')()<.5){g.crew.forEach(c=>c.str--);rep.outcome+=' They choose fast. It is rough.';}else{evS+=sc(-4);rep.outcome+=' They choose slow. It is hungry.';}}
-  if(fx.lots){const v=pick(R('lots'),act.length?act:g.crew);v.str--;rep.outcome='Lots fall on '+v.name+', who sleeps in a coat.';}
+  if(fx.vote){if(R('vote')()<.5){g.crew.forEach(c=>c.str--);rep.outcome+=' They vote for the fast route, and the going is rough.';}else{evS+=sc(-4);rep.outcome+=' They vote for the slow route, and the food runs down.';}}
+  if(fx.lots){const v=pick(R('lots'),act.length?act:g.crew);v.str--;rep.outcome='The lots fall to '+v.name+', who spends the week sleeping in a coat.';}
   if(fx.vol){const cand=shuffle(R('vol'),act.filter(c=>resp[c.id]&&resp[c.id].v));
-    if(cand.length){cand[0].str--;rep.outcome=cand[0].name+' volunteers and goes out. The sensor is reset.';}
-    else{evS+=sc(-3);rep.outcome='Nobody volunteers. You fly half-blind and burn extra fuel.';}}
+    if(cand.length){cand[0].str--;rep.outcome=cand[0].name+' volunteers, goes out, and gets the sensor reset.';}
+    else{evS+=sc(-3);rep.outcome='Nobody volunteers, so you fly half-blind and burn extra fuel.';}}
   if(fx.ask&&s){const r=R('ask'),hon=clamp((s.trust-4)/10,0,.6)+(s.str<=2?.15:0);let line;
     if(r()<hon){const dk=(s.secret&&r()<.3)?s.secret:s.drive;const nm=id=>{const c=byId(g,id);return c?c.name:'someone';};
       line=C.DRIVES[dk].conf.replace('{p}',nm(s.partner)).replace('{t}',nm(s.target));}
@@ -258,17 +258,17 @@ function playDay(g,inp){
     else if(dk==='care'){const w=weakOf(g,s.id);t=w.length?by(w[0]):null;}
     else if(dk==='mission'){evS+=1;msg='Next morning the ration is back in stores, with a note: “for later”.';}
     else if(dk==='fair'){evS+=1;msg=s.name+' puts it back the next morning. “Wanted to see if you play favourites.”';}
-    else if(dk==='profit')msg='The ration never turns up again. '+s.name+' seems pleased about something.';
-    else if(dk==='hide')msg='The ration never turns up anywhere you can see.';
+    else if(dk==='profit')msg='You never see the ration again, and '+s.name+' seems rather pleased about something.';
+    else if(dk==='hide')msg='You never find out where the ration went.';
     else if(dk==='harmony'){msg=s.name+' shares it around the galley that night.';act.forEach(c=>c.shown=clamp(c.shown+.2,0,10));}
     if(!msg){t=t||s;t.str++;msg='Next morning, '+t.name+' looks a little better fed.';}
     rep.outcome+=' '+msg;}
   if(fx.accuse&&s&&o){const guilty=o.night.slice(-7).some(e=>e.k==='skim'||e.k==='steal');
-    if(fx.accuse==='search'){if(guilty){rep.outcome+=' Ration wrappers under '+o.name+"'s mattress.";evS+=1;}else rep.outcome+=' Nothing. '+o.name+' says nothing to you for the rest of the day.';}
+    if(fx.accuse==='search'){if(guilty){rep.outcome+=' You find ration wrappers under '+o.name+"'s mattress.";evS+=1;}else rep.outcome+=' You find nothing, and '+o.name+" doesn't speak to you for the rest of the day.";}
     else if(fx.accuse==='ask'){rep.outcome+=(guilty&&R('acc')()<.4)?' '+o.name+' admits it.':' '+o.name+' denies it.';}}
   if(fx.wager){const r=R('wager'),ws=act.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(act.length?pick(r,act):null);
     const rest=win?act.filter(c=>c.id!==win.id):[];
-    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='Cards till late. '+win.name+' wins; '+lose.name+" loses tomorrow's ration.";}}
+    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='The game runs late. '+win.name+" wins, and "+lose.name+" is out tomorrow's ration.";}}
   g.crew.forEach(c=>c.str=clamp(c.str,0,MAXSTR));
   let s0=g.stores;g.stores=Math.max(0,g.stores+evS);rep.evStores=g.stores-s0;
 
@@ -300,7 +300,7 @@ function playDay(g,inp){
   s0=g.stores;const need=inp.half?Math.ceil(n/2):n;
   if(g.stores>=need){g.stores-=need;const r=R('ration');
     g.crew.forEach(c=>{if(inp.half){if(r()<.3)c.str--;}else if(r()<(c.str===0?1:.3))c.str++;c.str=clamp(c.str,0,MAXSTR);});}
-  else{g.stores=0;g.crew.forEach(c=>c.str=clamp(c.str-1,0,MAXSTR));rep.lines.push('The shelves are bare. Everyone goes short.');}
+  else{g.stores=0;g.crew.forEach(c=>c.str=clamp(c.str-1,0,MAXSTR));rep.lines.push('The shelves are bare, and everyone goes hungry.');}
   if(inp.half)g.crew.forEach(q=>both(q,w=>P.k*(-.3-.5*(w.self||0)+.3*(w.mission||0))));
   rep.rations=g.stores-s0;
 
@@ -333,7 +333,7 @@ function playDay(g,inp){
 
   // 7. Collapses ripple out
   g.crew.forEach(c=>{
-    if(before[c.id]>0&&c.str===0){rep.lines.push(c.name+' collapses and is laid up.');
+    if(before[c.id]>0&&c.str===0){rep.lines.push(c.name+' collapses from exhaustion and is laid up.');
       g.crew.forEach(q=>{if(q.id!==c.id)both(q,(w,h)=>P.k*((h.partner===c.id?-1.5*(w.kin||0):0)+(h.target===c.id?.6*(w.grudge||0):0)-.6*(w.care||0)-.3*(w.harmony||0)));});}
     if(before[c.id]===0&&c.str>0)rep.lines.push(c.name+' is back on their feet.');
   });
