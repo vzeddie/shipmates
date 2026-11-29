@@ -16,10 +16,16 @@ Open `index.html` in a browser. There's no build step and no dependencies, and i
   - *Duty by lot:* a random crewmate gets the daily duty
   - *Weight of the call:* each choice gets a coloured edge from cheap to costly
   - *Cameras:* you see everyone every night, but they know you can
+  - *Stakes rise:* the heavier your decision, the less people can keep up an act, so hard calls show you more
+  - *Fog:* one crewmate each morning is lost in the fog and you see nothing of their day
+  - *Rumours:* crewmates sometimes pass on something about someone else, and some of it is false (switched off by Silent crew)
+  - *Loyalty:* people notice who you favour, and the favourite gets bolder about who they are
+  - *Mutiny clock:* once enough of the crew has stopped trusting you a countdown starts, and if it runs out the run ends (replaces the port mutiny check)
+  - *No logbook:* no records to look back on until the run is over
 
 ## Voyage codes
 
-Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6nc`. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call and `c` cameras. The same seed gives the same crew whatever the modifiers.
+Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6nc`. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock and `o` no logbook. The same seed gives the same crew whatever the modifiers.
 
 ## Files
 
