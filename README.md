@@ -30,10 +30,13 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
   - *Mutiny clock:* once enough of the crew has stopped trusting you a countdown starts, and if it runs out the run ends (replaces the port mutiny check)
   - *No logbook:* no records to look back on until the run is over
   - *Show the specialist:* names each job and stars whoever fits it best. Without it you only get a description of the work and judge from everyone's job title
+  - *Malicious intents* (a folded-away group on the settings screen, for players who know the ropes). Each one gives a crewmate a secret job on top of their drive. You can name your suspect in the crew notes, and the end screen lists everything they did:
+    - *Saboteur:* some nights they change one of your reads, wipe a day of your captain's log, or rewrite an old night in the logbook so it looks like someone else did it. Watch them that night and you catch them and nothing changes. A read change you don't remember making shows up in the logbook
+    - *Pirate:* some nights they signal a raiding ship, and the scanners show it getting closer. After three signals raiders board and take a quarter of the stores. Catch them and the count starts over
 
 ## Voyage codes
 
-Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><stores><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6knc`. The stores letter is blank for Easy, then `d` Medium, `k` Hard and `z` Impossible. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock, `o` no logbook and `p` show the specialist. The same seed gives the same crew whatever the modifiers.
+Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><stores><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6knc`. The stores letter is blank for Easy, then `d` Medium, `k` Hard and `z` Impossible. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock, `o` no logbook, `p` show the specialist, `w` saboteur and `y` pirate. The same seed gives the same crew whatever the modifiers.
 
 ## Files
 
