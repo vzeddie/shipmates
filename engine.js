@@ -2,7 +2,7 @@
 'use strict';
 const C = root.ShipContent;
 const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10;
-const P = {sabP:.3, malCam:.6, malLay:4, pirP:.22, pirLay:3, sigMax:3, raidCut:.15, shady:.5, shadyW:.3, camSlip:.04,
+const P = {sabP:.3, malCam:.6, malLay:4, pirP:.3, pirLay:3, sigMin:3, sigSpan:3, raidCut:.2, shady:.3, shadyW:.4, pirCam:.85, camSlip:.04,
   clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:20.6, dd:[0,-1.9,-4.5,-7.3], honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
@@ -369,37 +369,51 @@ function playDay(g,inp){
   const cam=!!g.cfg.m.cam,W=cam?g.crew.map(c=>c.id):(inp.watch||[]).filter(id=>by(id));s0=g.stores;rep.watch=W.slice();
   W.forEach(id=>{if(by(id).str<=0)rep.night.push({id,text:null});});
   rep.mal=[];
-  // A saboteur or a pirate sometimes spends the night on mischief instead. Watching them catches them in the act
-  // (cameras only half the time: they know where the blind spots are). Someone who caught you watching yesterday
-  // behaves, and someone you caught lies low for a few nights.
+  // A saboteur or a pirate sometimes spends the night on mischief instead. Watching them that night catches them in
+  // the act (cameras only half the time: they know the blind spots), and someone you caught lies low for a few
+  // nights. The game's "they'll notice you watching" rule doesn't touch them: they carry on regardless, and a
+  // caught line still says they knew you were there, so nothing gives them away.
   const malNight=c=>c.mal==='pirate'?pirNight(c):sabNight(c);
-  // The pirate gets a few signals off to a raiding ship, and the ship boards the same night. They can't be caught
-  // at it: anyone who sees you watching them holds off for a few nights, and often looks shifty while they wait.
-  // The shifty things are ordinary night acts that other crewmates do too, for reasons of their own.
+  const knew=c=>!cam&&g.lastWatch.includes(c.id);
+  // The pirate sends 3 to 5 signals to a raiding dreadnought, and the signal that completes the set brings it
+  // alongside that night. Catching them in the act cuts the signal off and the count starts again. The rest of
+  // the time they sometimes do something shifty, which is ordinary behaviour that other crewmates show too.
   const pirNight=c=>{
-    const rm=R('mal'+c.id),watched=W.includes(c.id),seen=watched&&!cam&&c.id!==fogId;
-    const want=d>=3&&(c.sig||0)<P.sigMax&&(c.lay||0)<=d&&rm()<P.pirP*(cam?P.malCam:1);
-    if(seen){c.lay=Math.max(c.lay||0,d+P.pirLay+1);
-      if(want){const ev={day:d,port:g.port,who:c.id,type:'pirate',held:true};g.mal.push(ev);rep.mal.push(ev);}
+    const rm=R('mal'+c.id),watched=W.includes(c.id),inFog=c.id===fogId;
+    const go=d>=2&&(c.lay||0)<=d&&rm()<P.pirP*(cam?P.pirCam:1);
+    if(!go){
       if(rm()>=P.shady)return false;
       const sh=nightActs(g,c).filter(a=>SHADY.includes(a.k)),nav=g.crew.find(x=>x.role.id==='navigator'&&x.id!==c.id);
       const eyes=sh.filter(a=>a.k==='eye'),pool=sh.filter(a=>a.k!=='eye');
-      pool.push(nav?eyes.find(a=>a.to===nav.id):pick(rm,eyes));const a=pick(rm,pool.filter(Boolean));
-      c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:true,noticed:true,shady:true});c.seen.push({day:d,text:a.t});rep.night.push({id:c.id,text:a.t});
+      if(eyes.length)pool.push(nav?eyes.find(a=>a.to===nav.id):pick(rm,eyes));
+      const a=pick(rm,pool.filter(Boolean)),kn=knew(c);
+      c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed:kn,shady:true});
+      if(watched){if(inFog)rep.night.push({id:c.id,text:null,fog:true});else{rep.night.push({id:c.id,text:a.t,noticed:kn});c.seen.push({day:d,text:a.t,noticed:kn});}}
       return true;}
-    if(!want)return false;
-    c.sig=(c.sig||0)+1;
-    c.night.push({day:d,k:'signal',text:'was by a porthole with a torch.',seen:false,noticed:false});
-    if(watched&&c.id===fogId)rep.night.push({id:c.id,text:null,fog:true});
-    else if(watched){const t='is out of sight of the cameras for a while.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
-    const loss=Math.min(g.stores,Math.max(3,Math.round(g.stores*P.raidCut)));g.stores-=loss;
-    const ev={day:d,port:g.port,who:c.id,type:'pirate',loss,n:c.sig};g.mal.push(ev);rep.mal.push(ev);rep.raid=loss;
-    rep.lines.push('Deep in the night a dreadnought came alongside, forced the cargo airlock and emptied part of the hold. Stores −'+loss+'. Somebody aboard called it in.');
+    const caught=watched&&!inFog&&(!cam||rm()<.5);
+    if(!c.need)c.need=P.sigMin+Math.floor(rm()*P.sigSpan);
+    const ev={day:d,port:g.port,who:c.id,type:'pirate',kind:'signal',caught};
+    if(caught){c.sig=0;c.lay=d+P.pirLay;}else c.sig=(c.sig||0)+1;
+    ev.n=c.sig;ev.need=c.need;
+    c.night.push({day:d,k:'signal',text:'was by a porthole with a torch.',seen:caught,noticed:false});
+    if(watched){
+      if(inFog)rep.night.push({id:c.id,text:null,fog:true});
+      else if(caught){const t='is flashing a torch out of a porthole, in a pattern.';rep.night.push({id:c.id,text:t,mal:'pirate',noticed:knew(c)});c.seen.push({day:d,text:t});}
+      else{const t='is out of sight of the cameras for a while.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+    }
+    g.mal.push(ev);rep.mal.push(ev);
+    if(!caught){
+      if(c.sig>=c.need){
+        const loss=Math.min(g.stores,Math.max(3,Math.round(g.stores*P.raidCut)));g.stores-=loss;rep.raid=loss;
+        g.mal.push({day:d,port:g.port,who:c.id,type:'pirate',kind:'raid',loss});
+        rep.lines.push('Deep in the night a dreadnought came alongside, forced the cargo airlock and emptied part of the hold. Stores −'+loss+'. Somebody aboard called it in.');
+        c.sig=0;c.need=0;c.lay=d+P.pirLay+1;}
+      else rep.notes.push(c.sig<2?'The scanners show a faint pulse out beyond the hull, then nothing.':'The scanners pick up something large out there, closer than before.');}
     return true;
   };
   const sabNight=c=>{
-    const rm=R('mal'+c.id),watched=W.includes(c.id),noticed=!cam&&watched&&g.lastWatch.includes(c.id);
-    if(d<2||noticed||(c.lay||0)>d)return false;
+    const rm=R('mal'+c.id),watched=W.includes(c.id);
+    if(d<2||(c.lay||0)>d)return false;
     if(rm()>=P.sabP*(cam?P.malCam:1))return false;
     const inFog=c.id===fogId,caught=watched&&!inFog&&(!cam||rm()<.5);
     const ev={day:d,port:g.port,who:c.id,type:c.mal,caught,seed:Math.floor(rm()*1e9)};
@@ -419,7 +433,7 @@ function playDay(g,inp){
     c.night.push({day:d,k:'sab',text:'was poking around your cabin.',seen:caught,noticed:false});
     if(watched){
       if(inFog)rep.night.push({id:c.id,text:null,fog:true});
-      else if(caught){const t='is at your desk, with your notes open.';rep.night.push({id:c.id,text:t,mal:c.mal});c.seen.push({day:d,text:t});}
+      else if(caught){const t='is at your desk, with your notes open.';rep.night.push({id:c.id,text:t,mal:c.mal,noticed:knew(c)});c.seen.push({day:d,text:t});}
       else{const t='is out of sight of the cameras for a while.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     }
     g.mal.push(ev);rep.mal.push(ev);return true;

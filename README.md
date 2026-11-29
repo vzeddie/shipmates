@@ -31,8 +31,8 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
   - *No logbook:* no records to look back on until the run is over
   - *Show the specialist:* names each job and stars whoever fits it best. Without it you only get a description of the work and judge from everyone's job title
   - *Malicious intents* (a folded-away group on the settings screen, for players who know the ropes). Each one gives a crewmate a secret job on top of their drive. You can name your suspect in the crew notes, and the end screen lists everything they did:
-    - *Saboteur:* some nights they change one of your reads, wipe a day of your captain's log, or rewrite an old night in the logbook so it looks like someone else did it. Watch them that night and you catch them and nothing changes. A read change you don't remember making shows up in the logbook
-    - *Pirate:* they get three chances to signal a raiding dreadnought, which boards the same night and takes part of the stores. You can't catch them. If they see you watching they hold off for at least three nights, and they often act shifty while they wait (loitering by the comms panel, watching the navigator). Other crewmates do the same shifty things now and then for their own reasons, so it's never proof
+    - *Saboteur:* some nights they change one of your reads, wipe a day of your captain's log, or rewrite an old night in the logbook so it looks like someone else did it. Watch them that night and you catch them and nothing changes. A read change you don't remember making shows up in the logbook. Neither persona cares whether you watched them the night before, whatever the crew notes say
+    - *Pirate:* they signal a raiding dreadnought on some nights. Each signal that goes unseen brings it closer, and after three to five it boards and takes part of the stores. Catch them signalling and the count starts over, so it pays to rotate who you watch. On other nights they may act shifty (loitering by the comms panel, watching the navigator), but other crewmates do the same things now and then for their own reasons, so it's never proof
 
 ## Voyage codes
 
