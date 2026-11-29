@@ -171,11 +171,11 @@ function nightActs(g,c){
     a.push({k:'hold',f:{hide:1.8,profit:.6,curious:.4},t:'spends a long time in the cargo hold.'});}
   // With a pirate aboard there are a few more things to do at night that look shifty, whoever does them.
   if(g.cfg.m.pirate){const sh=P.shadyW;
-    a.push({k:'comms',sh,f:{curious:1,hide:.7,self:-.3},t:'lingers by the comms panel long after everyone has turned in.'});
-    a.push({k:'charts',sh,f:{curious:.8,mission:.6,profit:.4,self:-.3},t:'pores over the star charts, tracing the course with a finger.'});
-    a.push({k:'airlock',sh,f:{hide:1.1,self:.3},t:'checks the cargo airlock seals, one by one, twice.'});}
+    a.push({k:'comms',sh,f:{curious:1,hide:.7,self:-.3},t:'lingers at the comms panel long after everyone else has turned in.'});
+    a.push({k:'charts',sh,f:{curious:.8,mission:.6,profit:.4,self:-.3},t:'pores over the star charts, tracing the course with a finger as if checking it against something.'});
+    a.push({k:'airlock',sh,f:{hide:1.1,self:.3},t:'goes round the cargo airlock seals one by one, and then goes round them all again.'});}
   others.forEach(o=>{
-    if(g.cfg.m.pirate){const t='watches '+o.name+' from the shadows for a long while.'; // fondly or otherwise: it looks the same
+    if(g.cfg.m.pirate){const t='keeps to the shadows for a long while, watching '+o.name+'.'; // fondly or otherwise: it looks the same
       a.push({k:'eye',to:o.id,sh:sh*P.shadyW/2,f:{help:.8,curious:.2,self:-.3},t});a.push({k:'eye',to:o.id,sh:sh*P.shadyW/2,f:{hurt:.8,curious:.2,self:-.3},t});}
     if(c.str>1)a.push({k:'give',to:o.id,sh,f:{help:1,self:-1,fair:o.str<c.str-1?.8:0},t:'slips their own supper to '+o.name+'.'});
     a.push({k:'sit',to:o.id,sh,f:{help:.7,harmony:.4},t:'sits up late with '+o.name+'.'});
@@ -395,20 +395,20 @@ function playDay(g,inp){
     const ev={day:d,port:g.port,who:c.id,type:'pirate',kind:'signal',caught};
     if(caught){c.sig=0;c.lay=d+P.pirLay;}else c.sig=(c.sig||0)+1;
     ev.n=c.sig;ev.need=c.need;
-    c.night.push({day:d,k:'signal',text:'was by a porthole with a torch.',seen:caught,noticed:false});
+    c.night.push({day:d,k:'signal',text:'stands at a porthole, flashing a torch into the dark.',seen:caught,noticed:false});
     if(watched){
       if(inFog)rep.night.push({id:c.id,text:null,fog:true});
-      else if(caught){const t='is flashing a torch out of a porthole, in a pattern.';rep.night.push({id:c.id,text:t,mal:'pirate',noticed:knew(c)});c.seen.push({day:d,text:t});}
-      else{const t='is out of sight of the cameras for a while.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+      else if(caught){const t='is at a porthole, flashing a torch into the dark in a slow, deliberate pattern.';rep.night.push({id:c.id,text:t,mal:'pirate',noticed:knew(c)});c.seen.push({day:d,text:t});}
+      else{const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     }
     g.mal.push(ev);rep.mal.push(ev);
     if(!caught){
       if(c.sig>=c.need){
         const loss=Math.min(g.stores,Math.max(3,Math.round(g.stores*P.raidCut)));g.stores-=loss;rep.raid=loss;
         g.mal.push({day:d,port:g.port,who:c.id,type:'pirate',kind:'raid',loss});
-        rep.lines.push('Deep in the night a dreadnought came alongside, forced the cargo airlock and emptied part of the hold. Stores −'+loss+'. Somebody aboard called it in.');
+        rep.lines.push('In the small hours a dreadnought came alongside, forced the cargo airlock and stripped part of the hold, and it was gone again before anyone could raise the alarm. Stores −'+loss+'. Someone aboard must have called it in, though you can’t yet say who.');
         c.sig=0;c.need=0;c.lay=d+P.pirLay+1;}
-      else rep.notes.push(c.sig<2?'The scanners show a faint pulse out beyond the hull, then nothing.':'The scanners pick up something large out there, closer than before.');}
+      else rep.notes.push(c.sig<2?'For a moment the scanners show a faint pulse out beyond the hull, and then it is gone. It could be debris, or it could be an answer to something.':'Something large is on the scanners again, a little closer than the last time you looked, and it is hard not to think that someone aboard is calling it in.');}
     return true;
   };
   const sabNight=c=>{
@@ -430,11 +430,11 @@ function playDay(g,inp){
       ev.kind=kind;
     }
     if(caught)c.lay=d+P.malLay;
-    c.night.push({day:d,k:'sab',text:'was poking around your cabin.',seen:caught,noticed:false});
+    c.night.push({day:d,k:'sab',text:'slips into your cabin to go through your papers.',seen:caught,noticed:false});
     if(watched){
       if(inFog)rep.night.push({id:c.id,text:null,fog:true});
-      else if(caught){const t='is at your desk, with your notes open.';rep.night.push({id:c.id,text:t,mal:c.mal,noticed:knew(c)});c.seen.push({day:d,text:t});}
-      else{const t='is out of sight of the cameras for a while.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+      else if(caught){const t='is at your desk with your notes open in front of them, and has plainly been there for a while.';rep.night.push({id:c.id,text:t,mal:c.mal,noticed:knew(c)});c.seen.push({day:d,text:t});}
+      else{const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     }
     g.mal.push(ev);rep.mal.push(ev);return true;
   };
@@ -456,7 +456,7 @@ function playDay(g,inp){
     g.crew.forEach(m=>m.str=clamp(m.str,0,MAXSTR));g.stores=Math.max(0,g.stores);
     c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed});
     if(watched&&c.id===fogId)rep.night.push({id:c.id,text:null,fog:true});
-    else if(watched&&cam&&(M.sab||M.pirate)&&R('slip'+c.id)()<P.camSlip){const t='is out of sight of the cameras for a while.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+    else if(watched&&cam&&(M.sab||M.pirate)&&R('slip'+c.id)()<P.camSlip){const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     else if(watched){
       const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night'};c.obs.push(ob);rep.obs.push(ob);
       c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed});
@@ -491,7 +491,7 @@ function playDay(g,inp){
     g.lead=L2?L2.id:null;}
   let clockHit=false;
   if(M.clock){const cold=g.crew.filter(c=>c.trust<=P.clockTrust).length;
-    if(cold>g.crew.length/2){g.clock++;rep.notes.push(g.clock>=P.clockMax?'The crew takes the ship.':'The crew is muttering. If this goes on, they will take the ship in '+(P.clockMax-g.clock)+' day'+(P.clockMax-g.clock===1?'':'s')+'.');}
+    if(cold>g.crew.length/2){g.clock++;rep.notes.push(g.clock>=P.clockMax?'The crew has had enough of you, and they take the ship.':'The crew is muttering. If this goes on, they will take the ship in '+(P.clockMax-g.clock)+' day'+(P.clockMax-g.clock===1?'':'s')+'.');}
     else if(g.clock>0){g.clock--;rep.notes.push(g.clock?'The mood eases a little, but the crew is still restless.':'The mood on board has settled.');}
     clockHit=g.clock>=P.clockMax;}
   rep.clock=g.clock;
