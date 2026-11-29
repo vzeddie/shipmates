@@ -2,7 +2,8 @@
 'use strict';
 const C = root.ShipContent;
 const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10;
-const P = {clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:20.6, dd:[0,-1.9,-4.5,-7.3], honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
+const P = {sabP:.3, malCam:.6, malLay:4, pirP:.3, pirLay:3, sigMin:3, sigSpan:3, raidCut:.2, shady:.3, shadyW:.4, pirCam:.85, camSlip:.04,
+  clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:20.6, dd:[0,-1.9,-4.5,-7.3], honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(key){let a=hash(String(key));return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -12,7 +13,7 @@ function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.flo
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function sample(r,p){let x=r();for(let i=0;i<p.length;i++){x-=p[i];if(x<=0)return i;}return p.length-1;}
 
-const MODS=['narrow','silent','auto','hard','cam','stakes','fog','rumor','loyal','clock','blind','spec'],MODCODE={narrow:'n',silent:'s',auto:'r',hard:'h',cam:'c',stakes:'x',fog:'f',rumor:'u',loyal:'l',clock:'m',blind:'o',spec:'p'};
+const MODS=['narrow','silent','auto','hard','cam','stakes','fog','rumor','loyal','clock','blind','spec','sab','pirate'],MODCODE={narrow:'n',silent:'s',auto:'r',hard:'h',cam:'c',stakes:'x',fog:'f',rumor:'u',loyal:'l',clock:'m',blind:'o',spec:'p',sab:'w',pirate:'y'};
 function cfgOf(c){c=c||{};const level=clamp(Math.round(+c.level)||1,1,3),depth=clamp(Math.round(+c.depth)||1,1,2),m={};
   MODS.forEach(k=>m[k]=c.m&&c.m[k]?1:0);
   if(m.silent)m.rumor=0;
@@ -22,7 +23,7 @@ const DIFFCODE=['','d','k','z'];
 const startPP=cfg=>P.start+P.dd[cfg.diff||0];
 function baseCode(c){return (c.mode==='endless'?'e':'v')+c.level+(c.depth===2?'b':'a')+c.n;}
 function cfgCode(c){return baseCode(c)+DIFFCODE[c.diff||0]+MODS.filter(k=>c.m&&c.m[k]).map(k=>MODCODE[k]).join('');}
-function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([dkz]?)([nsrhcxfulmop]*))?$/.exec(String(s||'').toLowerCase().trim());
+function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([dkz]?)([nsrhcxfulmopwy]*))?$/.exec(String(s||'').toLowerCase().trim());
   if(!m)return null;const mm={};MODS.forEach(k=>mm[k]=(m[7]||'').includes(MODCODE[k])?1:0);
   return {seed:m[1],cfg:m[2]?cfgOf({mode:m[2]==='e'?'endless':'voyage',level:+m[3],depth:m[4]==='b'?2:1,n:+m[5],diff:Math.max(0,DIFFCODE.indexOf(m[6]||'')),m:mm}):null};}
 const drivesFor=L=>C.DRIVE_KEYS.filter(k=>C.DRIVES[k].lvl<=L);
@@ -90,10 +91,12 @@ function relate(g,r,c){
 }
 function setup(seed,cfg){
   cfg=cfgOf(cfg);seed=String(seed);
-  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null};
+  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],mal:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null};
   const r=rng(seed+':crew:'+baseCode(cfg));
   shuffle(r,C.ROLES).slice(0,cfg.n).forEach(role=>g.crew.push(newPerson(g,r,role)));
   g.crew.forEach(c=>relate(g,r,c));
+  // Malicious intents: drawn from their own stream, so the crew is the same whatever the modifiers.
+  if(cfg.m.sab||cfg.m.pirate){const pool=shuffle(rng(seed+':mal'),g.crew);let i=0;if(cfg.m.sab)pool[i++].mal='sab';if(cfg.m.pirate)pool[i++].mal='pirate';}
   const r2=rng(seed+':ship');
   g.planet=pick(r2,C.N1)+pick(r2,C.N2)+' '+pick(r2,['Station','Anchorage','Reach','Harbor','Landing']);
   g.ship='The '+pick(r2,['Patient','Stubborn','Second','Quiet','Borrowed','Lucky','Honest','Late'])+' '+pick(r2,['Kettle','Heron','Mule','Lantern','Sparrow','Thimble','Otter','Ladle']);
@@ -153,6 +156,7 @@ function pubActs(g,q,cur){
   });
   return out;
 }
+const SHADY=['comms','charts','airlock','eye'];
 function nightActs(g,c){
   const L=g.cfg.level,a=[],others=g.crew.filter(o=>o.id!==c.id),sh=1/Math.max(1,others.length);
   a.push({k:'sleep',f:{self:1.2,hide:.2},t:'goes to bed early.'});
@@ -165,7 +169,14 @@ function nightActs(g,c){
   if(L>=3){a.push({k:'note',f:{approval:1.7,fair:.4,glory:.3},t:'leaves a note on your chair.'});
     a.push({k:'pry',f:{profit:1.7,curious:.6,mission:-1},t:'prises something loose in the engine bay.'});
     a.push({k:'hold',f:{hide:1.8,profit:.6,curious:.4},t:'spends a long time in the cargo hold.'});}
+  // With a pirate aboard there are a few more things to do at night that look shifty, whoever does them.
+  if(g.cfg.m.pirate){const sh=P.shadyW;
+    a.push({k:'comms',sh,f:{curious:1,hide:.7,self:-.3},t:'lingers at the comms panel long after everyone else has turned in.'});
+    a.push({k:'charts',sh,f:{curious:.8,mission:.6,profit:.4,self:-.3},t:'pores over the star charts, tracing the course with a finger as if checking it against something.'});
+    a.push({k:'airlock',sh,f:{hide:1.1,self:.3},t:'goes round the cargo airlock seals one by one, and then goes round them all again.'});}
   others.forEach(o=>{
+    if(g.cfg.m.pirate){const t='keeps to the shadows for a long while, watching '+o.name+'.'; // fondly or otherwise: it looks the same
+      a.push({k:'eye',to:o.id,sh:sh*P.shadyW/2,f:{help:.8,curious:.2,self:-.3},t});a.push({k:'eye',to:o.id,sh:sh*P.shadyW/2,f:{hurt:.8,curious:.2,self:-.3},t});}
     if(c.str>1)a.push({k:'give',to:o.id,sh,f:{help:1,self:-1,fair:o.str<c.str-1?.8:0},t:'slips their own supper to '+o.name+'.'});
     a.push({k:'sit',to:o.id,sh,f:{help:.7,harmony:.4},t:'sits up late with '+o.name+'.'});
     if(g.stores>0)a.push({k:'smuggle',to:o.id,sh,f:{help:1,fair:-1.4,mission:-.8},t:'takes a ration from stores and leaves it in '+o.name+"'s bunk."});
@@ -357,8 +368,79 @@ function playDay(g,inp){
   rep.sNight=g.crew.map(c=>[c.id,c.str]);
   const cam=!!g.cfg.m.cam,W=cam?g.crew.map(c=>c.id):(inp.watch||[]).filter(id=>by(id));s0=g.stores;rep.watch=W.slice();
   W.forEach(id=>{if(by(id).str<=0)rep.night.push({id,text:null});});
+  rep.mal=[];
+  // A saboteur or a pirate sometimes spends the night on mischief instead. Watching them that night catches them in
+  // the act (cameras only half the time: they know the blind spots), and someone you caught lies low for a few
+  // nights. The game's "they'll notice you watching" rule doesn't touch them: they carry on regardless, and a
+  // caught line still says they knew you were there, so nothing gives them away.
+  const malNight=c=>c.mal==='pirate'?pirNight(c):sabNight(c);
+  const knew=c=>!cam&&g.lastWatch.includes(c.id);
+  // The pirate sends 3 to 5 signals to a raiding dreadnought, and the signal that completes the set brings it
+  // alongside that night. Catching them in the act cuts the signal off and the count starts again. The rest of
+  // the time they sometimes do something shifty, which is ordinary behaviour that other crewmates show too.
+  const pirNight=c=>{
+    const rm=R('mal'+c.id),watched=W.includes(c.id),inFog=c.id===fogId;
+    const go=d>=2&&(c.lay||0)<=d&&rm()<P.pirP*(cam?P.pirCam:1);
+    if(!go){
+      if(rm()>=P.shady)return false;
+      const sh=nightActs(g,c).filter(a=>SHADY.includes(a.k)),nav=g.crew.find(x=>x.role.id==='navigator'&&x.id!==c.id);
+      const eyes=sh.filter(a=>a.k==='eye'),pool=sh.filter(a=>a.k!=='eye');
+      if(eyes.length)pool.push(nav?eyes.find(a=>a.to===nav.id):pick(rm,eyes));
+      const a=pick(rm,pool.filter(Boolean)),kn=knew(c);
+      c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed:kn,shady:true});
+      if(watched){if(inFog)rep.night.push({id:c.id,text:null,fog:true});else{rep.night.push({id:c.id,text:a.t,noticed:kn});c.seen.push({day:d,text:a.t,noticed:kn});}}
+      return true;}
+    const caught=watched&&!inFog&&(!cam||rm()<.5);
+    if(!c.need)c.need=P.sigMin+Math.floor(rm()*P.sigSpan);
+    const ev={day:d,port:g.port,who:c.id,type:'pirate',kind:'signal',caught};
+    if(caught){c.sig=0;c.lay=d+P.pirLay;}else c.sig=(c.sig||0)+1;
+    ev.n=c.sig;ev.need=c.need;
+    c.night.push({day:d,k:'signal',text:'stands at a porthole, flashing a torch into the dark.',seen:caught,noticed:false});
+    if(watched){
+      if(inFog)rep.night.push({id:c.id,text:null,fog:true});
+      else if(caught){const t='is at a porthole, flashing a torch into the dark in a slow, deliberate pattern.';rep.night.push({id:c.id,text:t,mal:'pirate',noticed:knew(c)});c.seen.push({day:d,text:t});}
+      else{const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+    }
+    g.mal.push(ev);rep.mal.push(ev);
+    if(!caught){
+      if(c.sig>=c.need){
+        const loss=Math.min(g.stores,Math.max(3,Math.round(g.stores*P.raidCut)));g.stores-=loss;rep.raid=loss;
+        g.mal.push({day:d,port:g.port,who:c.id,type:'pirate',kind:'raid',loss});
+        rep.lines.push('In the small hours a dreadnought came alongside, forced the cargo airlock and stripped part of the hold, and it was gone again before anyone could raise the alarm. Stores −'+loss+'. Someone aboard must have called it in, though you can’t yet say who.');
+        c.sig=0;c.need=0;c.lay=d+P.pirLay+1;}
+      else rep.notes.push(c.sig<2?'For a moment the scanners show a faint pulse out beyond the hull, and then it is gone. It could be debris, or it could be an answer to something.':'Something large is on the scanners again, a little closer than the last time you looked, and it is hard not to think that someone aboard is calling it in.');}
+    return true;
+  };
+  const sabNight=c=>{
+    const rm=R('mal'+c.id),watched=W.includes(c.id);
+    if(d<2||(c.lay||0)>d)return false;
+    if(rm()>=P.sabP*(cam?P.malCam:1))return false;
+    const inFog=c.id===fogId,caught=watched&&!inFog&&(!cam||rm()<.5);
+    const ev={day:d,port:g.port,who:c.id,type:c.mal,caught,seed:Math.floor(rm()*1e9)};
+    if(c.mal==='sab'){
+      let kind=wpick(rm,['read','note','log'],[.5,.25,.25]);
+      if(kind==='log'){const cands=[];
+        if(!M.blind)g.reports.forEach(r=>r.night.forEach(n=>{if(n.text&&!n.fog&&!n.mal&&n.forged===undefined&&!n.blind&&by(n.id))cands.push([r,n]);}));
+        const pk=cands.length?pick(rm,cands):null,to=pk?g.crew.filter(x=>x.id!==pk[1].id&&x.id!==c.id&&!pk[1].text.includes(x.name)):[];
+        if(!pk||!to.length)kind='read';
+        else{const [r,n]=pk,t=pick(rm,to);ev.log={day:r.day,from:n.id,to:t.id,text:n.text};
+          if(!caught){const f=by(n.id),j=f.seen.findIndex(x=>x.day===r.day&&x.text===n.text);
+            if(j>=0){const [x]=f.seen.splice(j,1);t.seen.push(Object.assign(x,{forged:n.id}));t.seen.sort((a,b)=>a.day-b.day);}
+            n.forged=n.id;n.id=t.id;}}}
+      ev.kind=kind;
+    }
+    if(caught)c.lay=d+P.malLay;
+    c.night.push({day:d,k:'sab',text:'slips into your cabin to go through your papers.',seen:caught,noticed:false});
+    if(watched){
+      if(inFog)rep.night.push({id:c.id,text:null,fog:true});
+      else if(caught){const t='is at your desk with your notes open in front of them, and has plainly been there for a while.';rep.night.push({id:c.id,text:t,mal:c.mal,noticed:knew(c)});c.seen.push({day:d,text:t});}
+      else{const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+    }
+    g.mal.push(ev);rep.mal.push(ev);return true;
+  };
   shuffle(R('nightorder'),g.crew).forEach(c=>{
     if(c.str<=0)return;
+    if(c.mal&&malNight(c))return;
     const watched=W.includes(c.id),noticed=cam?P.camMask:(watched&&g.lastWatch.includes(c.id));
     const acts=nightActs(g,c),weak=weakOf(g,c.id),h=hOf(c),strNow=c.str,r=R('night'+c.id);
     const i=sample(r,genP(c,acts,noticed,'night',weak,P.nb+(P.pb-P.nb)*(noticed===true?1:+noticed||0))),a=acts[i],x=a.to!==undefined?by(a.to):null;
@@ -374,6 +456,7 @@ function playDay(g,inp){
     g.crew.forEach(m=>m.str=clamp(m.str,0,MAXSTR));g.stores=Math.max(0,g.stores);
     c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed});
     if(watched&&c.id===fogId)rep.night.push({id:c.id,text:null,fog:true});
+    else if(watched&&cam&&(M.sab||M.pirate)&&R('slip'+c.id)()<P.camSlip){const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     else if(watched){
       const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night'};c.obs.push(ob);rep.obs.push(ob);
       c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed});
@@ -408,7 +491,7 @@ function playDay(g,inp){
     g.lead=L2?L2.id:null;}
   let clockHit=false;
   if(M.clock){const cold=g.crew.filter(c=>c.trust<=P.clockTrust).length;
-    if(cold>g.crew.length/2){g.clock++;rep.notes.push(g.clock>=P.clockMax?'The crew takes the ship.':'The crew is muttering. If this goes on, they will take the ship in '+(P.clockMax-g.clock)+' day'+(P.clockMax-g.clock===1?'':'s')+'.');}
+    if(cold>g.crew.length/2){g.clock++;rep.notes.push(g.clock>=P.clockMax?'The crew has had enough of you, and they take the ship.':'The crew is muttering. If this goes on, they will take the ship in '+(P.clockMax-g.clock)+' day'+(P.clockMax-g.clock===1?'':'s')+'.');}
     else if(g.clock>0){g.clock--;rep.notes.push(g.clock?'The mood eases a little, but the crew is still restless.':'The mood on board has settled.');}
     clockHit=g.clock>=P.clockMax;}
   rep.clock=g.clock;
@@ -449,6 +532,7 @@ function doPort(g,guess){
   c.left=rec.day;c.reason=info.reason;c.guess=(guess||[]).slice();
   g.gone.push(c);g.crew=g.crew.filter(x=>x!==c);
   const nc=newPerson(g,r,c.role);nc.joined=g.day;g.crew.push(nc);
+  if(c.mal&&rng(g.seed+':malport:'+g.port)()<.5)nc.mal=c.mal; // sometimes their replacement picks up where they left off
   g.crew.forEach(x=>relate(g,r,x));
   const res=Math.round(g.crew.length*P.res[Math.min(g.port,P.res.length-1)]*startPP(g.cfg)/P.start);
   g.stores+=res;g.crew.forEach(x=>{x.str=clamp(x.str+1,0,MAXSTR);x.trust=clamp(x.trust+P.leave,0,10);x.shown=clamp(x.shown+P.leave,0,10);});

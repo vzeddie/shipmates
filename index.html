@@ -45,7 +45,7 @@ nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav butto
 .mood{font-size:11px}.m-warm{color:var(--teal)}.m-steady{color:var(--dim)}.m-cool{color:var(--amber)}.m-cold{color:var(--coral)}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);padding:0 6px;color:var(--dim)}
 .lab{margin-top:14px;font-weight:700}
-.modrow{align-items:stretch;margin-top:8px}.modrow .mt{flex:1;padding:8px 10px;line-height:1.3}.modrow .mt span{font-size:13px}
+.modrow{align-items:stretch;margin-top:8px}.modgroup{margin-top:12px;border:1px dashed var(--line,#4a5478);padding:4px 10px 10px}.modgroup summary{color:inherit}.modrow .mt{flex:1;padding:8px 10px;line-height:1.3}.modrow .mt span{font-size:13px}
 .stack button.cw0{border-left:8px solid #5cc8b4}.stack button.cw1{border-left:8px solid #d9d05a}.stack button.cw2{border-left:8px solid #e8803f}.stack button.cw3{border-left:8px solid #e0524a}
 .sw{display:inline-block;width:10px;height:10px;margin:0 3px 0 8px;vertical-align:baseline}
 .ent p{margin:5px 0}
@@ -81,17 +81,22 @@ const TIPS={
  m_clock:"When more than half the crew have stopped trusting you, a countdown appears at the top of the screen. If it runs out they take the ship and the run ends. It eases off whenever the mood improves. This replaces the usual mutiny check at ports.",
  m_spec:"Names the job and stars the crewmate best suited to it, and the report says so when they do it. Without this you go by the job description and everyone's job title, and some jobs have nobody aboard trained for them, so you pick anyway.",
  m_blind:"The game keeps no records for you to look back on, not even the history in the crew notes. You have each day's report, your own notes, and your memory. Once the run ends, the full logbook opens up.",
+ mal:"These are for when you know the ropes. Each one you switch on gives a crewmate a second, secret job as well as their drive, and you can say who you suspect in the crew notes. When the voyage ends you learn who it was and everything they got up to, whether or not you caught them at it.",
+ m_sab:"One crewmate is out to muddle you. Some nights, instead of whatever they would normally be doing, they get into your things. They might change one of your reads, wipe a day from your captain's log, or rewrite an old night in the logbook so that it looks as though someone else did it. If you happen to be watching them that night you catch them, nothing changes, and they keep their head down for a few days afterwards. They don't mind being watched two nights running, whatever the crew notes say, so a read that has changed without your remembering it is worth a second look. Cameras help less than you might hope, because they know the blind spots and you only catch them about half the time.",
+ m_pirate:"One crewmate is working for a raiding dreadnought. Some nights they signal it, and every signal that goes unseen brings it a little closer, which you may be able to make out on the scanners. After somewhere between three and five signals it comes alongside and strips part of the hold. If you catch them in the act the count starts over and they lie low for a few nights, and since they don't mind being watched two nights running, it pays to move your attention around. On other nights they may do something shifty, such as loitering at the comms panel or keeping an eye on the navigator, but plenty of the crew do the same now and then for reasons of their own, so it proves nothing by itself. With cameras they still get a signal out about half the time, and now and then somebody perfectly innocent slips out of view as well.",
  notes:"You can change your reads whenever you like. They're saved to the logbook each day, so you can look back at how your thinking changed."
 };
-const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker"};
+const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker",sab:'Tampered with your records',signal:'Signalled the dreadnought',comms:'Loitered by the comms panel',charts:'Pored over the star charts',airlock:'Checked the airlock seals',eye:'Watched someone from the shadows'};
 const dutyOf=id=>C.DUTIES.find(x=>x.id===id)||{};
 const dutyRef=(did,name)=>g.cfg.m.spec?esc(name):esc(dutyOf(did).desc||name);
 const GAIN={'-1':"It went badly.",'0':"It was done well enough.",'1':"It was done well.",'2':"It was done very well.",'3':"The work was superb."};
 
 let cfg=S.cfgOf({mode:'voyage',level:1,depth:1,n:4});
+const MAL=[['sab','Saboteur','Tampers with your reads, your notes and the logbook behind your back.'],['pirate','Pirate','Quietly signals a raiding dreadnought, which strikes once it has heard enough.']];
+const MALNAME={sab:'saboteur',pirate:'pirate'};
 const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Picked by lot','A random crewmate does every job and gets every favour or burden.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each job and stars whoever fits it best.']];
 const CALL=['Easy call','Some cost','Hard call','Brutal call'];
-let g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
+let malOpen=false,g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
 const tips=new Set();
 const fresh=()=>({c:null,who:null,watch:[],half:false});
 sel=fresh();
@@ -137,7 +142,7 @@ function header(){
   <div class="h"><span class="small dim">${endless?'Endless · next port in '+left+' day'+(left>1?'s':''):'Bound for '+esc(g.planet)} · ${esc(code())}</span>${q('goal')}</div>${tb('goal')}
   <div class="row between" style="margin-top:8px"><span>Stores <b class="amber">${g.stores}</b></span><span class="small dim">full rations ${endless?'to port':'to arrival'}: ${need}</span></div>
   <div class="bar"><span style="width:${Math.min(100,g.stores/Math.max(1,need)*100)}%"></span></div>
-  ${g.cfg.m.clock?`<p class="small ${g.clock?'coral':'dim'}" style="margin:6px 0 0">${g.clock?'Unrest aboard. Mutiny in '+(S.P.clockMax-g.clock)+' day'+(S.P.clockMax-g.clock===1?'':'s')+' unless it eases.':'The crew is calm.'}</p>`:''}`;
+  ${g.cfg.m.clock?`<p class="small ${g.clock?'coral':'dim'}" style="margin:6px 0 0">${g.clock?'There is unrest aboard, and unless it eases the crew will take the ship in '+(S.P.clockMax-g.clock)+' day'+(S.P.clockMax-g.clock===1?'':'s')+'.':'The crew is calm.'}</p>`:''}`;
 }
 const logLabel=()=>g.cfg.m.blind&&!revealed?'My notes':'Logbook';
 const navBar=(extra)=>`<nav><button data-act="notes">Crew notes</button><button data-act="drives">Drives</button><button data-act="log">${logLabel()}</button>${extra||'<button data-act="home">Menu</button>'}</nav>`;
@@ -178,7 +183,10 @@ function startView(){
   ${hard?'<p class="small coral">Brutal: at these settings even a perfect observer would read less than half the crew.</p>':''}
   <details><summary>The ${D.length} drives in play</summary>${drivesList(D)}</details></div>
   <div class="panel"><h3>Modifiers</h3><p class="small dim" style="margin-top:0">Optional. Each one changes the game and gets its own best score.</p>
-  ${MODS.map(([k,name,desc])=>{const on=k==='secret'?cfg.depth===2:!!cfg.m[k],tk=k==='secret'?'depth':'m_'+k;return `<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${on}" ${k==='rumor'&&cfg.m.silent?'disabled':''}><b>${name}</b><br><span class="dim">${k==='rumor'&&cfg.m.silent?'Off while the crew is silent.':desc}</span></button>${q(tk)}</div>${tb(tk)}`;}).join('')}</div>
+  ${MODS.map(([k,name,desc])=>{const on=k==='secret'?cfg.depth===2:!!cfg.m[k],tk=k==='secret'?'depth':'m_'+k;return `<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${on}" ${k==='rumor'&&cfg.m.silent?'disabled':''}><b>${name}</b><br><span class="dim">${k==='rumor'&&cfg.m.silent?'Off while the crew is silent.':desc}</span></button>${q(tk)}</div>${tb(tk)}`;}).join('')}
+  ${(()=>{const on=MAL.filter(([k])=>cfg.m[k]).map(x=>x[1]);return `<details id="mal" class="modgroup" ${malOpen?'open':''}><summary><b>Malicious intents</b> <span class="small dim">${on.length?on.join(' + '):'off'}</span></summary>
+  <div class="h"><p class="small dim" style="margin:0">Someone aboard is working against you, which is best saved for when you already know your way around the ship.</p>${q('mal')}</div>${tb('mal')}
+  ${MAL.map(([k,name,desc])=>`<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${!!cfg.m[k]}"><b>${name}</b><br><span class="dim">${desc}</span></button>${q('m_'+k)}</div>${tb('m_'+k)}`).join('')}</details>`;})()}</div>
   <div class="panel"><label for="seed" class="small dim" style="margin-top:0">Voyage code (blank for a new one)</label><input id="seed" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="random">
   <button class="go" data-act="start">Come aboard</button>
   ${sv&&sv.seed&&!sv.revealed?`<button class="go alt" data-act="resume">Resume ${esc(String(sv.seed).replace(/[^a-z0-9]/g,''))}-${esc(S.cfgCode(S.cfgOf(sv.cfg)))}</button>`:''}</div>`;
@@ -227,11 +235,16 @@ ${whoPanel}  <div class="panel"><div class="h"><h3>${cam?'Cameras tonight':'Watc
   ${navBar()}`;
 }
 
+function caughtText(n){
+  if(n.mal==='pirate')return 'You catch them in the act and cut the lamp before the signal can finish, so whoever was listening out there will have to wait for another chance. You doubt they will try again for a few nights.';
+  const e=hist[hist.length-1],x=(e&&e.x||[]).find(y=>y.stopped);
+  return 'You catch them just as they '+(x?'were '+malText(x).replace(/^was /,''):'were going through your things')+'. You put everything back the way you found it, and you expect they will keep out of your cabin for a while.';
+}
 function reportView(){
   const c=id=>byId(id),line=(id,t,extra)=>`<div class="who">${portrait(c(id))}<div><b>${esc(c(id).name)}</b> ${esc(t)}${extra||''}</div></div>`;
   const nights=rep.night.length?rep.night.map(n=>n.fog?`<p class="dim">${esc(c(n.id).name)} was lost in the fog, so you saw nothing of their night.</p>`:n.text===null?`<p class="dim">${esc(c(n.id).name)} was laid up and did nothing.</p>`:
-    line(n.id,n.text,n.noticed&&!g.cfg.m.cam?'<div class="small coral">They knew you were there.</div>':'')).join(''):'<p class="dim">You slept through the night, so whatever happened, happened.</p>';
-  const d=rep.duty,dutyTxt=!d?'':d.none?`<p class="dim">Left undone. Stores ${signed(rep.dutyStores)}.</p>`:d.fog?`<p>${esc(c(d.id).name)} took it on out in the fog, so you didn't see how. <span class="small">${GAIN[d.gain]} Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match&&g.cfg.m.spec?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`);
+    line(n.id,n.text,(n.noticed&&!g.cfg.m.cam?'<div class="small coral">They knew you were watching, and may have played to it.</div>':'')+(n.mal?`<div class="small teal">${caughtText(n)}</div>`:''))).join(''):'<p class="dim">You slept through the night, so whatever happened, happened.</p>';
+  const d=rep.duty,dutyTxt=!d?'':d.none?`<p class="dim">Nobody was sent, so the job went undone (stores ${signed(rep.dutyStores)}).</p>`:d.fog?`<p>${esc(c(d.id).name)} took it on out in the fog, so you didn't see how. <span class="small">${GAIN[d.gain]} Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match&&g.cfg.m.spec?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`);
   const btn=g.over?'Make your call':g.portDue?'Dock at port':'Next day';
   return `<h2>Day ${rep.day}: ${esc(rep.title)}</h2><p class="small dim">${esc(rep.text)}</p><p class="amber">${esc(rep.choice)}</p><p>${esc(rep.outcome)}${rep.fit&&g.cfg.m.spec?' <span class="small dim">(Somebody adept at this went.)</span>':''}</p>
   <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much of a reaction.</p>'}</div>
@@ -275,10 +288,37 @@ function notesView(call){
   <div class="small dim">Strength ${c.str}/6 · mood <span class="m-${mood(c)}">${mood(c)}</span> · jobs ${c.duties}${g.cfg.mode==='endless'?' · aboard since day '+c.joined:''}</div>
   ${g.cfg.m.silent?'':c.said.map(s=>`<div class="small">Told you on day ${s.day}: “${esc(s.text)}”</div>`).join('')}</div></div>${historyOf(c)}${guessSel(c)}</div>`).join('')}
   ${g.gone.length?`<div class="panel"><h3>Gone ashore</h3><ul class="small">${g.gone.map(c=>`<li>${esc(c.name)}: ${dn(c.drive,c)}${c.secret?' / '+C.DRIVES[c.secret].name:''} <span class="${(c.guess||[])[0]===c.drive?'teal':'coral'}">(you said ${c.guess&&c.guess[0]?C.DRIVES[c.guess[0]].name:'nothing'})</span></li>`).join('')}</ul></div>`:''}
+  ${suspectPanel()}
   ${err?`<p class="coral" role="alert">${esc(err)}</p>`:''}
   <button class="go" data-act="${call?'reveal':'back'}">${call?'Reveal the truth':'Back'}</button>${call?'':''}`;
 }
 
+const malOn=()=>MAL.map(x=>x[0]).filter(k=>g.cfg.m[k]);
+const everyone=()=>g.crew.concat(g.gone);
+function suspectPanel(){const ks=malOn();if(!ks.length)return '';
+  return `<div class="panel"><h3>Suspicions</h3><p class="small dim" style="margin-top:0">You don’t have to name anyone, and you’ll find out at the end whether you were right.</p>${ks.map(k=>`<label class="small dim" for="sus${k}">Who do you think is the ${MALNAME[k]}?</label><select id="sus${k}" data-g="${k}" data-k="0"><option value="">Not sure yet</option>${everyone().map(c=>`<option value="${c.id}" ${gu(k)[0]===String(c.id)?'selected':''}>${esc(c.name)}${c.left!==undefined?' (gone ashore)':''}</option>`).join('')}</select>`).join('')}</div>`;}
+// What the saboteur does to your reads and notes happens here, since the engine never sees them. It runs once,
+// when the day is played, and the result is kept in the day's history so a reload doesn't do it again.
+function sabotage(ev,e){
+  const r=S.rng('sabui:'+ev.seed),c=byId(ev.who);let kind=ev.kind;
+  const notes=hist.concat([e]).map((h,i)=>({h,i})).filter(x=>x.h.d&&x.h.n);
+  if(kind==='note'&&!notes.length)kind='read';
+  if(kind==='note'){const x=notes[Math.floor(r()*notes.length)];let day=0;for(let i=0;i<=x.i&&i<hist.length;i++)if(hist[i].d)day++;if(x.h===e)day=ev.day;
+    const out={t:'note',day,text:x.h.n,stopped:ev.caught};if(!ev.caught){x.h.cut=x.h.n;delete x.h.n;}return out;}
+  if(kind==='log')return {t:'log',day:ev.log.day,from:ev.log.from,to:ev.log.to,text:ev.log.text,stopped:ev.caught};
+  const D=S.drivesFor(g.cfg.level),filled=g.crew.filter(x=>gu(x.id)[0]||gu(x.id)[1]),pool=filled.length?filled:g.crew,t=pool[Math.floor(r()*pool.length)];
+  const slot=g.cfg.depth===2&&(r()<.4||!gu(t.id)[0])&&gu(t.id)[1]?1:0,cur=gu(t.id)[slot],ruled=g.cfg.m.narrow?(slot?t.out.s:t.out.p):[];
+  const opts=D.filter(k=>k!==cur&&!ruled.includes(k)),v=opts[Math.floor(r()*opts.length)];
+  if(!ev.caught)gu(t.id)[slot]=v;
+  return {t:'read',id:t.id,slot,from:cur,to:v,stopped:ev.caught};
+}
+const dname=k=>k?C.DRIVES[k].name:'unsure';
+function malText(x,name){
+  if(x.t==='read')return `${x.stopped?'was about to change':'quietly changed'} your read on ${esc(nm(x.id))}${x.slot?' (second drive)':''} from ${dname(x.from)} to ${dname(x.to)}`;
+  if(x.t==='note')return `${x.stopped?'was about to wipe':'wiped'} your note from day ${x.day}, which read: “${esc(x.text)}”`;
+  if(x.t==='log')return `${x.stopped?'was about to rewrite':'rewrote'} day ${x.day} in the logbook, so that ${esc(nm(x.to))}, rather than ${esc(nm(x.from))}, is the one who ${esc(x.text.replace(/\.$/,''))}`;
+  return '';
+}
 function portView(){
   const info=S.portInfo(g),c=byId(info.leave);
   if(info.mutiny)return `<h2>Day ${g.day-1}: ${esc(info.station)}</h2><canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
@@ -321,6 +361,17 @@ function revealCard(c,brief){
 }
 function score(){let ok=0,tot=0;const add=(c,gs)=>{tot+=g.cfg.depth===2?2:1;if(gs[0]===c.drive)ok++;if(g.cfg.depth===2&&gs[1]===c.secret)ok++;};
   g.gone.forEach(c=>add(c,c.guess||[]));g.crew.forEach(c=>add(c,gu(c.id)));return {ok,tot};}
+const ord=n=>['','first','second','third','fourth','fifth'][n]||n+'th',num=n=>['','one','two','three','four','five'][n]||n;
+function malReveal(){const ks=malOn();if(!ks.length)return '';
+  const xs=[];hist.forEach(e=>(e.x||[]).forEach(x=>xs.push(x)));let xi=0;
+  const rows=[];g.mal.forEach(v=>{
+    const who=esc(nm(v.who)),tag=v.caught?' You caught them in time, and nothing came of it.':'';
+    if(v.type==='pirate')rows.push({k:'pirate',day:v.day,t:v.kind==='raid'?`<span class="coral">The dreadnought came alongside and took ${v.loss} store${v.loss===1?'':'s'} from the hold.</span>`:v.caught?`${who} tried to signal the dreadnought, but you caught them and cut the lamp, and whatever progress they had made was lost.`:`${who} sent the ${ord(v.n)} of the ${num(v.need)} signals the dreadnought needed.`});
+    else{const x=xs[xi++];rows.push({k:'sab',day:v.day,t:`${who} ${x?malText(x):'went through your things'}.${tag}`});}});
+  return `<div class="panel"><h3>Malicious intents</h3>${ks.map(k=>{const who=everyone().filter(c=>c.mal===k),sus=gu(k)[0],hit=who.some(c=>String(c.id)===sus);
+    const list=rows.filter(r=>r.k===k),named=sus===''||sus===undefined;
+    return `<p style="margin-bottom:4px">Looking back, the ${MALNAME[k]} was <b class="amber">${who.map(c=>esc(c.name)).join(', and after them ')||'nobody'}</b>. <span class="${hit?'teal':named?'dim':'coral'}">${named?'You never settled on anyone.':hit?'You had suspected as much.':'You had your doubts about '+esc(nm(+sus))+' instead.'}</span></p>
+    ${list.length?`<ul class="small">${list.map(r=>`<li><span class="dim">Day ${r.day}:</span> ${r.t}</li>`).join('')}</ul>`:`<p class="small dim">They never found an opening.</p>`}`;}).join('')}</div>`;}
 function revealView(){
   const sc=score(),endless=g.cfg.mode==='endless',best=store.best()[S.cfgCode(g.cfg)];
   const up=g.crew.filter(c=>c.str>0).length,frac=sc.ok/Math.max(1,sc.tot);
@@ -330,6 +381,7 @@ function revealView(){
   ${g.cfg.m.loyal&&g.lead!==null&&byId(g.lead)?`<p class="small dim">By the end, the crew believed you favoured ${esc(byId(g.lead).name)}.</p>`:''}
   <p class="small dim">${g.end==='mutiny'&&!endless?`The crew took the ship on day ${g.day}.`:endless?`You lasted ${g.day} days and ${g.port} port${g.port===1?'':'s'}.${best?' Best at these settings: '+best.days+' days, '+best.ok+'/'+best.tot+' reads.':''}`:`${up} of ${g.crew.length} walked off the ship. ${g.stores} stores left.`} Voyage ${esc(code())}.</p>
   <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  ${malReveal()}
   ${g.crew.map(c=>revealCard(c)).join('')}
   ${g.gone.length?`<details class="panel"><summary>Earlier crew (${g.gone.length})</summary>${g.gone.map(c=>revealCard(c)).join('')}</details>`:''}
   <button class="go" data-act="new">New crew</button>
@@ -358,9 +410,9 @@ function logView(){
   const body=ents.slice().reverse().map(x=>{
     if(x.t==='p'){const p=x.p,c=p.gone!==undefined?byId(p.gone):null,n=p.newcomer!==undefined?byId(p.newcomer):null;
       return `<div class="panel ent"><div class="row between"><h3>Port: ${esc(p.station)}</h3><span class="small dim">Day ${p.day}</span></div>
-      ${p.mutiny?'<p class="coral">Mutiny. The crew took the ship.</p>':`<p>${esc(c.name)} left (${p.reason==='quit'?'had enough of you':'contract up'}). You named: ${p.guess[0]?C.DRIVES[p.guess[0]].name:'nothing'} <span class="${p.guess[0]===c.drive?'teal':'coral'}">${p.guess[0]===c.drive?'✓':'✗ ('+C.DRIVES[c.drive].name+')'}</span></p><p>${esc(n.name)} came aboard. Stores +${p.res}.</p>`}</div>`;}
+      ${p.mutiny?'<p class="coral">The crew mutinied and took the ship.</p>':`<p>${esc(c.name)} left (${p.reason==='quit'?'had enough of you':'contract up'}). You named: ${p.guess[0]?C.DRIVES[p.guess[0]].name:'nothing'} <span class="${p.guess[0]===c.drive?'teal':'coral'}">${p.guess[0]===c.drive?'✓':'✗ ('+C.DRIVES[c.drive].name+')'}</span></p><p>${esc(n.name)} came aboard. Stores +${p.res}.</p>`}</div>`;}
     const r=x.r,e=x.e,d=r.duty,ch=reads(e.gs||{},x.prev);
-    const nights=r.night.map(n=>n.fog?esc(nm(n.id))+' was in the fog':n.text===null?esc(nm(n.id))+' was laid up':esc(nm(n.id))+' '+esc(n.text)+(n.noticed?' (knew)':'')).join(' ');
+    const nights=r.night.map(n=>n.fog?esc(nm(n.id))+' was in the fog':n.text===null?esc(nm(n.id))+' was laid up':esc(nm(n.id))+' '+esc(n.text)+(n.noticed?' (knew)':'')+(revealed&&n.forged!==undefined?` <span class="coral">(rewritten by the saboteur; it was really ${esc(nm(n.forged))})</span>`:'')).join(' ');
     return `<div class="panel ent"><div class="row between"><h3>Day ${r.day}</h3><span class="small dim">${esc(r.title)}</span></div>
     <p class="small dim">${esc(r.text)}</p>
     <p><span class="amber">You:</span> ${esc(r.choice)}. <span class="dim">${esc(r.outcome)}</span></p>
@@ -370,7 +422,7 @@ function logView(){
     ${(r.notes||[]).length?`<p class="small teal">${r.notes.map(esc).join(' ')}</p>`:''}
     ${r.reacts.length?`<p class="small"><b>Reactions:</b> ${r.reacts.map(x=>esc(nm(x.id))+' '+esc(x.t)).join(' ')}</p>`:''}
     <p class="small dim">Rations ${r.half?'half':'full'} · stores ${r.start} → ${r.end}${r.lines.length?' · '+r.lines.map(esc).join(' '):''}</p>
-    ${e.n?`<p class="small"><span class="teal">Your note:</span> ${esc(e.n)}</p>`:''}
+    ${e.n?`<p class="small"><span class="teal">Your note:</span> ${esc(e.n)}</p>`:''}${revealed&&e.cut?`<p class="small"><span class="coral">Your note, which the saboteur wiped:</span> <s>${esc(e.cut)}</s></p>`:''}
     ${ch.length?`<p class="small"><span class="teal">Your reads:</span> ${ch.join('; ')}</p>`:''}
     <details><summary>Everyone in the open</summary><ul class="small">${r.pub.map(p=>`<li>${esc(nm(p.id))} ${esc(p.text)}</li>`).join('')}</ul></details></div>`;}).join('');
   return `<h2>Logbook</h2><p class="small dim">Newest first. Your reads are recorded when you end each day.</p>
@@ -459,9 +511,12 @@ function endDay(){
   const cu=S.today(g);if(cu.ev.ask&&!g.cfg.m.auto&&cu.ev.ch[sel.c][0].includes('{s}')&&sel.who===null)return;
   const watch=sel.watch.filter(id=>{const c=byId(id);return c&&c.str>0;}),e={d:[sel.c,-1,watch,sel.half,sel.who],gs:snap()};
   if(note.trim())e.n=note.trim().slice(0,400);
-  rep=S.playDay(g,{c:sel.c,watch,half:sel.half,who:sel.who});hist.push(e);
+  rep=S.playDay(g,{c:sel.c,watch,half:sel.half,who:sel.who});
+  const sx=(rep.mal||[]).filter(v=>v.type==='sab').map(v=>sabotage(v,e));if(sx.length)e.x=sx;
+  hist.push(e);
   sel=Object.assign(fresh(),{half:sel.half});note='';store.set();view='report';render(true);
 }
+app.addEventListener('toggle',e=>{if(e.target.id==='mal')malOpen=e.target.open;},true);
 app.addEventListener('input',e=>{if(e.target.id==='note')note=e.target.value;if(e.target.id==='seed')e.target.setCustomValidity('');});
 app.addEventListener('change',e=>{const id=e.target.dataset.g;if(id!==undefined){gu(id)[+e.target.dataset.k]=e.target.value;err='';store.set();}});
 render();
