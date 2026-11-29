@@ -52,14 +52,15 @@ nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav butto
 <script src="content.js"></script><script src="engine.js"></script><script src="sprites.js"></script>
 <script>
 'use strict';
-const S=window.Shipmates,C=window.ShipContent,app=document.getElementById('app'),KEY='shipmates-v2',BEST='shipmates-v2-best';
+const S=window.Shipmates,C=window.ShipContent,app=document.getElementById('app'),KEY='shipmates-v3',BEST='shipmates-v3-best';
 const TIPS={
  goal:"Your goal is to work out what really drives each crewmate. At the end you name each drive and get a point for every one you get right. You also need to keep people fed and trusting you, since a crew that collapses or turns on you is hard to read, and in endless mode it ends your run.",
  claims:"Everyone tells you what drives them, but it's often not true. When people are in front of you they act out what they claim, with a bit of what they really want leaking through.",
  watch:"At night people do what they really want, because they think nobody is looking. You can watch one person a night, or two once the crew is six or more. If you watch the same person two nights in a row they'll notice, and they'll put on a show for you and trust you a little less.",
  strength:"Strength runs from 0 to 6. Tired people can't keep up an act, so the weaker someone gets, the more their real drive shows, even in public. At 0 they're laid up and can't do anything until they recover.",
  rations:"Full rations cost one store per person and can restore a little strength. Half rations cost half as much, but people may lose strength and goodwill. Hunger makes people drop the act.",
- duty:"There's one job a day, and someone whose trade fits it will do it better, so work out who from the description of the work and everyone's job title. Whoever you pick gets tired, and the way they go about it, along with how the others react to your choice, can tell you something about them. If you leave the job undone it costs you stores.",
+ stores:"How much food you start with, and how much each port restocks. Easy leaves room for mistakes, and you will usually reach the end with a good pile left. Medium leaves a little less. On Hard you scrape through with only a handful. On Impossible there is no slack at all: a perfect run ends with the shelves empty, and one slip leaves someone hungry. It changes nothing about the crew.",
+ who:"Some events need one person: to do a job, or to be rewarded or burdened. You pick who. For a trade, somebody adept at it does it better, but there may be nobody suited aboard, and then it is your call whoever you send. The crew notice who gets picked, and how someone goes about a job tells you something about them.",
  mood:"Mood is how someone seems to feel about you, which is only what they let you see. Their real trust is hidden, and people who stop trusting you start looking after themselves.",
  reacts:"This is how people visibly take your decisions. Some of it is performed, so people tend to react the way their claimed drive would, mixed with how they really feel.",
  mode:"A voyage is a fixed trip, and at the end you name everyone's drive. In endless mode you dock every 10 days, and at each port one crewmate leaves (you name their drive before they go) and a stranger takes their place. Supplies shrink with every port, and the run ends when nobody can stand or most of the crew stops trusting you.",
@@ -69,15 +70,15 @@ const TIPS={
  port:"Whoever trusts you least leaves if they've had enough of you, and otherwise it's whoever has been aboard longest. You name their drive before they go, then a stranger boards, the crew gets some shore leave, and you restock.",
  m_narrow:"Every three days aboard, one drive that is definitely wrong gets struck off each crewmate's list, so your dropdowns get shorter. It never takes a list below two options, so you still have to make the last call yourself. With secret drives it works on both lists.",
  m_silent:"Nobody tells you what drives them and nobody quips, so everything you learn comes from what they do. The option to ask what someone really wants is gone too.",
- m_auto:"The daily duty goes to a random crewmate instead of the one you choose, like in the first version. So does any job an event needs doing, such as sending someone outside. That makes it harder to keep people fed, since it can land on someone worn out and you can't send in the person best suited to the job.",
+ m_auto:"Whenever an event needs one person, whether to do a job or to be rewarded or burdened, the game picks a random crewmate instead of you, like in the first version. That makes it harder to keep people fed and fair, since it can land on someone worn out, and you cannot send in the person best suited to the job.",
  m_hard:"Each choice gets a coloured edge showing how heavy it is. Green costs nothing, yellow costs a little, orange is costly or hurts someone, and red is both. The heading also tells you how hard the call is overall.",
  m_cam:"Cameras record the whole crew every night, so you see what everyone did and you don't pick one person to watch. But everyone knows the cameras are there, so they act less naturally and trust you a little less each night.",
  m_stakes:"The heavier your decision, the harder it is for people to keep up their act in front of you, so a heavy call shows you who they really are. It makes people easier to read, and it makes the hard choices worth more than the easy ones.",
- m_fog:"Each morning one crewmate is lost in the fog, and you see nothing of what they do that day, whether in front of you, on duty or at night. You're told who it is, so you can plan around it.",
+ m_fog:"Each morning one crewmate is lost in the fog, and you see nothing of what they do that day, whether in front of you, on a job or at night. You're told who it is, so you can plan around it.",
  m_rumor:"Now and then a crewmate tells you something about someone else, usually about what they do at night. Some of it is true and some of it isn't, and who tells the tale says something about them too. Rumours need talk, so Silent crew switches them off. At the end you find out which ones were true.",
  m_loyal:"People notice who you favour. Look after the same person again and again and the rest will notice, while the favourite gets bolder and shows more of who they are. People who care about fairness, standing or your approval take it worst.",
  m_clock:"When more than half the crew have stopped trusting you, a countdown appears at the top of the screen. If it runs out they take the ship and the run ends. It eases off whenever the mood improves. This replaces the usual mutiny check at ports.",
- m_spec:"Gives the daily job its name, stars the crewmate best suited to it, and says so in the report when they do it. Without this you only get a description of the work and have to decide who fits from everyone's job title, and a job nobody is trained for gives no hint at all.",
+ m_spec:"Names the job and stars the crewmate best suited to it, and the report says so when they do it. Without this you go by the job description and everyone's job title, and some jobs have nobody aboard trained for them, so you pick anyway.",
  m_blind:"The game keeps no records for you to look back on, not even the history in the crew notes. You have each day's report, your own notes, and your memory. Once the run ends, the full logbook opens up.",
  notes:"You can change your reads whenever you like. They're saved to the logbook each day, so you can look back at how your thinking changed."
 };
@@ -87,11 +88,11 @@ const dutyRef=(did,name)=>g.cfg.m.spec?esc(name):esc(dutyOf(did).desc||name);
 const GAIN={'-1':"It went badly.",'0':"It was done well enough.",'1':"It was done well.",'2':"It was done very well.",'3':"The work was superb."};
 
 let cfg=S.cfgOf({mode:'voyage',level:1,depth:1,n:4});
-const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Duty by lot','A random crewmate gets the daily duty and any job an event needs doing.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each duty and stars whoever fits it best.']];
+const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Picked by lot','A random crewmate does every job and gets every favour or burden.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each job and stars whoever fits it best.']];
 const CALL=['Easy call','Some cost','Hard call','Brutal call'];
 let g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
 const tips=new Set();
-const fresh=()=>({c:null,duty:null,who:null,watch:[],half:false});
+const fresh=()=>({c:null,who:null,watch:[],half:false});
 sel=fresh();
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -115,7 +116,7 @@ function begin(seed,c,h,gs,rv){
   g=S.setup(seed,c);hist=[];guesses={};
   (h||[]).forEach(e=>{if(g.over)return;
     if(e.p){if(g.portDue){S.doPort(g,e.p);hist.push(e);}}
-    else if(e.d&&!g.portDue){S.playDay(g,{c:e.d[0],duty:e.d[1],watch:e.d[2],half:e.d[3],who:e.d[4]});hist.push(e);}});
+    else if(e.d&&!g.portDue){S.playDay(g,{c:e.d[0],watch:e.d[2],half:e.d[3],who:e.d[4]});hist.push(e);}});
   if(gs&&typeof gs==='object')for(const k in gs)if(Array.isArray(gs[k]))guesses[k]=gs[k].slice(0,2).map(String);
   revealed=!!rv&&g.over;sel=fresh();const last=hist.filter(e=>e.d).pop();if(last)sel.half=!!last.d[3];
   err='';note='';rep=null;portRec=null;
@@ -150,6 +151,8 @@ function cost(ch,cur,sn){
   if(f.lots)a.push('someone at random −1 strength');
   if(f.vol)a.push('a volunteer −1 strength, or stores '+signed(sc(-3))+' if nobody steps up');
   if(f.favor)a.push('stores −1');
+  if(f.job===1)a.push('a job done well adds to the stores, and tires whoever does it');
+  if(f.job===0)a.push('stores '+signed(sc(-1)));
   if(f.ask)a.push('they might tell you the truth, if they trust you');
   if(f.wager)a.push('someone wins a ration; someone loses one');
   return a.join(' · ')||'no direct cost';
@@ -163,12 +166,13 @@ function startView(){
   return `<h1>Shipmates</h1><p>A ship full of strangers, a pantry that keeps shrinking, and the question of who they really are.</p>
   <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
   <div class="panel"><p>Each crewmate is secretly driven by something. They'll tell you what it is, but usually they're not being straight with you.</p>
-  <p>You'll make the hard calls, hand out the daily duty, and watch someone each night, when people do what they actually want to do.</p>
+  <p>You'll make the hard calls, decide who does what, and watch someone each night, when people do what they actually want to do.</p>
   <div class="h"><p style="margin:0">In the end, you'll have to say what drove each of them.</p>${q('goal')}</div>${tb('goal')}</div>
   <div class="panel"><h3>Settings</h3>
   <div class="h lab"><span>Mode</span>${q('mode')}</div>${tb('mode')}${seg('mode',[['voyage','Voyage'],['endless','Endless']])}
   <div class="h lab"><span>Drives</span>${q('level')}</div>${tb('level')}${seg('level',[[1,'Level 1<br>6 drives'],[2,'Level 2<br>9 drives'],[3,'Level 3<br>12 drives']])}
   <div class="h lab"><span>Crew</span>${q('crew')}</div>${tb('crew')}${seg('n',[4,5,6,7,8].map(v=>[v,v,false]))}
+  <div class="h lab"><span>Stores</span>${q('stores')}</div>${tb('stores')}${seg('diff',[[0,'Easy'],[1,'Medium'],[2,'Hard'],[3,'Impossible']])}
   ${hard?'<p class="small coral">Brutal: at these settings even a perfect observer would read less than half the crew.</p>':''}
   <details><summary>The ${D.length} drives in play</summary>${drivesList(D)}</details></div>
   <div class="panel"><h3>Modifiers</h3><p class="small dim" style="margin-top:0">Optional. Each one changes the game and gets its own best score.</p>
@@ -191,28 +195,24 @@ function drivesView(){
 
 function dayView(){
   const cur=S.today(g),ev=cur.ev,W=S.watchesFor(g.crew.length),fill=t=>t.replace(/\{s\}/g,sName()).replace(/\{o\}/g,nm(cur.o));
-  const duty=cur.duty,M=g.cfg.m,spec=M.spec?g.crew.find(c=>c.role.id===duty.role):null;
-  // Job events: you pick who goes, unless duty by lot draws them for you.
+  const M=g.cfg.m,role=ev.job?ev.job.role:ev.role,trade=!!(ev.job||ev.role);
+  const fit=M.spec&&role?g.crew.find(c=>c.role.id===role&&c.str>0):null;
+  // Events that need one person: you pick who, unless picking by lot draws them for you.
   const asg=!!ev.ask&&!M.auto,sName=()=>asg?(sel.who!==null?nm(sel.who):'someone'):nm(cur.s);
   const needWho=asg&&sel.c!==null&&ev.ch[sel.c][0].includes('{s}')&&sel.who===null;
   const cam=!!M.cam,silent=!!M.silent,auto=!!M.auto,hardm=!!M.hard;
-  const dutyHead=`<div class="h"><h3>${M.spec?'Duty: '+esc(duty.name):'Duty'}</h3>${q('duty')}</div>${tb('duty')}<p>${esc(duty.desc)}</p>`;
-  if(auto)sel.duty=cur.auto;
-  const need=sel.c===null?'Choose a response first':needWho?'Choose who goes':sel.duty===null?"Decide today's duty":'';
-  const whoPanel=asg?`  <div class="panel"><div class="h"><h3>${esc(ev.ask)}</h3></div><p class="small dim" style="margin-bottom:8px">${sel.c!==null&&!ev.ch[sel.c][0].includes('{s}')?'Not needed for the response you chose.':'Pick one if your response sends someone.'}</p>
-  <div class="stack two">${g.crew.map(c=>`<button data-act="who" data-i="${c.id}" aria-pressed="${sel.who===c.id}" ${c.str<=0?'disabled':''}><b>${esc(c.name)}</b><br><span class="dim" style="font-size:12px">${esc(c.role.name)}<br>${c.str<=0?'laid up':'strength '+c.str}</span></button>`).join('')}</div></div>`:'';
+  const need=sel.c===null?'Choose a response first':needWho?'Pick someone first':'';
+  const evTitle=ev.job&&M.spec?ev.job.name:ev.title;
+  const tradeNote=!M.spec||!trade?'':role?(fit?`Best suited: ${esc(fit.name)} ★`:'Nobody aboard is trained for this.'):"Nobody's specialty.";
+  const whoPanel=asg?`  <div class="panel"><div class="h"><h3>${esc(ev.ask)}</h3>${q('who')}</div>${tb('who')}<p class="small dim" style="margin-bottom:8px">${sel.c!==null&&!ev.ch[sel.c][0].includes('{s}')?'Not needed for the response you chose.':'Pick one if your response involves someone.'}${tradeNote?' '+tradeNote:''}</p>
+  <div class="stack two">${g.crew.map(c=>`<button data-act="who" data-i="${c.id}" aria-pressed="${sel.who===c.id}" ${c.str<=0?'disabled':''}><b>${esc(c.name)}${M.spec&&role&&c.role.id===role?' ★':''}</b><br><span class="dim" style="font-size:12px">${esc(c.role.name)}<br>${c.str<=0?'laid up':'strength '+c.str+(ev.job?' · jobs '+c.duties:'')+(c.id===cur.fog?' · in the fog':'')}</span></button>`).join('')}</div></div>`:'';
   const watchTxt=sel.watch.length?sel.watch.map(id=>{const c=byId(id);return g.lastWatch.includes(id)?`<span class="coral">${esc(c.name)} caught you watching last night and will put on a show.</span>`:silent?`${esc(c.name)} is under your eye tonight.`:`${esc(c.name)} says: “${C.DRIVES[c.claim].claim}”`;}).join('<br>'):'Tap someone, or watch nobody.';
   return `${header()}
   <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
   ${cur.fog>=0?`<p class="small coral" style="margin:8px 0 0">Fog today: you won't see what ${esc(nm(cur.fog))} does.</p>`:''}
-  <div class="panel"><div class="row between"><h3 class="amber">${esc(ev.title)}</h3>${hardm?`<span class="tag">${CALL[S.weighEvent(ev)]}</span>`:''}</div><p>${esc(fill(ev.text))}</p>
-  <div class="stack">${ev.ch.map((ch,i)=>silent&&ch[1].ask?'':`<button class="${hardm?'cw'+S.weighLevel(ch):''}" data-act="choice" data-i="${i}" aria-pressed="${sel.c===i}"><b>${esc(fill(ch[0]))}</b><br><span class="small dim">${esc(cost(ch,cur,sName()))}</span></button>`).join('')}</div>${hardm?'<p class="small dim" style="margin-bottom:0">Edge colour: <i class="sw" style="background:#5cc8b4"></i>free <i class="sw" style="background:#d9d05a"></i>a little <i class="sw" style="background:#e8803f"></i>costly <i class="sw" style="background:#e0524a"></i>brutal</p>':''}</div>
-${whoPanel}${auto?`  <div class="panel">${dutyHead}
-  <p>Drawn by lot: <b>${esc(nm(cur.auto))}</b> does it today.${spec?` <span class="dim">(Specialist: ${esc(spec.name)})</span>`:''}</p></div>`:`  <div class="panel">${dutyHead}
-  ${M.spec?`<p class="small dim" style="margin-bottom:0">${spec?`Specialist: ${esc(spec.name)} ★`:"Nobody's specialty."}</p>`:''}
-  <div class="stack two">${g.crew.map(c=>`<button data-act="duty" data-i="${c.id}" aria-pressed="${sel.duty===c.id}" ${c.str<=0?'disabled':''}><b>${esc(c.name)}${M.spec&&c.role.id===duty.role?' ★':''}</b><br><span class="dim" style="font-size:12px">${esc(c.role.name)}<br>${c.str<=0?'laid up':'strength '+c.str+' · done '+c.duties+(c.id===cur.fog?' · in the fog':'')}</span></button>`).join('')}
-  <button data-act="duty" data-i="-1" aria-pressed="${sel.duty===-1}"><b>Leave it</b><br><span class="dim" style="font-size:12px">stores ${signed(S.scaleS(g,-1))}</span></button></div></div>`}
-  <div class="panel"><div class="h"><h3>${cam?'Cameras tonight':'Watch tonight'}</h3>${q(cam?'m_cam':'watch')}</div>${tb(cam?'m_cam':'watch')}
+  <div class="panel"><div class="row between"><h3 class="amber">${esc(evTitle)}</h3>${hardm?`<span class="tag">${CALL[S.weighEvent(ev)]}</span>`:''}</div><p>${esc(fill(ev.text))}</p>
+  <div class="stack">${ev.ch.map((ch,i)=>silent&&ch[1].ask?'':`<button class="${hardm?'cw'+S.weighLevel(ch):''}" data-act="choice" data-i="${i}" aria-pressed="${sel.c===i}"><b>${esc(fill(ch[0]))}</b><br><span class="small dim">${esc(cost(ch,cur,sName()))}</span></button>`).join('')}</div>${hardm?'<p class="small dim" style="margin-bottom:0">Edge colour: <i class="sw" style="background:#5cc8b4"></i>free <i class="sw" style="background:#d9d05a"></i>a little <i class="sw" style="background:#e8803f"></i>costly <i class="sw" style="background:#e0524a"></i>brutal</p>':''}${ev.ask&&auto?`<p class="small dim" style="margin-bottom:0">By lot: ${esc(nm(cur.s))}.${tradeNote?' '+tradeNote:''}</p>`:''}</div>
+${whoPanel}  <div class="panel"><div class="h"><h3>${cam?'Cameras tonight':'Watch tonight'}</h3>${q(cam?'m_cam':'watch')}</div>${tb(cam?'m_cam':'watch')}
   <p class="small dim" style="margin-bottom:0">${cam?'Every night is recorded, and everyone knows it.':W>1?'Pick up to two.':'Pick one.'}</p>
   <div class="crew">${g.crew.map(c=>`<button data-act="watch" data-i="${c.id}" aria-pressed="${cam?c.str>0&&c.id!==cur.fog:sel.watch.includes(c.id)}" ${c.str<=0||c.id===cur.fog?'disabled':''}>${portrait(c)}<b>${esc(c.name)}</b><br><span class="dim" style="font-size:11px">${c.role.name.replace(' officer','')}</span>${pips(c)}<div class="mood m-${mood(c)}">${c.str<=0?'laid up':c.id===cur.fog?'in the fog':mood(c)}</div>${!cam&&g.lastWatch.includes(c.id)?'<div class="coral" style="font-size:11px">will notice</div>':''}</button>`).join('')}</div>
   ${cam?'':`<div class="h"><p class="small dim">${watchTxt}</p></div>`}
@@ -229,16 +229,16 @@ function reportView(){
   const c=id=>byId(id),line=(id,t,extra)=>`<div class="who">${portrait(c(id))}<div><b>${esc(c(id).name)}</b> ${esc(t)}${extra||''}</div></div>`;
   const nights=rep.night.length?rep.night.map(n=>n.fog?`<p class="dim">${esc(c(n.id).name)} was lost in the fog, so you saw nothing of their night.</p>`:n.text===null?`<p class="dim">${esc(c(n.id).name)} was laid up and did nothing.</p>`:
     line(n.id,n.text,`<div class="small dim">Weakest at the time: ${n.weak.length===g.crew.length-1?'nobody stood out':n.weak.map(nm).map(esc).join(', ')}.</div>${n.noticed&&!g.cfg.m.cam?'<div class="small coral">They knew you were there.</div>':''}`)).join(''):'<p class="dim">You slept through the night, so whatever happened, happened.</p>';
-  const d=rep.duty,dutyTxt=d.none?`<p class="dim">Left undone. Stores ${signed(rep.dutyStores)}.</p>`:d.fog?`<p>${esc(c(d.id).name)} took it on out in the fog, so you didn't see how. <span class="small">${GAIN[d.gain]} Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match&&g.cfg.m.spec?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`);
+  const d=rep.duty,dutyTxt=!d?'':d.none?`<p class="dim">Left undone. Stores ${signed(rep.dutyStores)}.</p>`:d.fog?`<p>${esc(c(d.id).name)} took it on out in the fog, so you didn't see how. <span class="small">${GAIN[d.gain]} Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match&&g.cfg.m.spec?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`);
   const btn=g.over?'Make your call':g.portDue?'Dock at port':'Next day';
-  return `<h2>Day ${rep.day}: ${esc(rep.title)}</h2><p class="small dim">${esc(rep.text)}</p><p class="amber">${esc(rep.choice)}</p><p>${esc(rep.outcome)}</p>
+  return `<h2>Day ${rep.day}: ${esc(rep.title)}</h2><p class="small dim">${esc(rep.text)}</p><p class="amber">${esc(rep.choice)}</p><p>${esc(rep.outcome)}${rep.fit&&g.cfg.m.spec?' <span class="small dim">(Somebody adept at this went.)</span>':''}</p>
   <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much of a reaction.</p>'}</div>
   <div class="panel"><h3>In front of you</h3>${rep.pub.map(p=>p.fog?`<p class="dim">${esc(c(p.id).name)} was lost in the fog.</p>`:line(p.id,p.text,p.quip&&!g.cfg.m.silent?`<div class="small dim">“${esc(p.quip)}”</div>`:'')).join('')||'<p class="dim">Everyone is laid up, so nobody does anything.</p>'}${rep.stakes>=2?'<p class="small dim">A call this heavy makes it hard to keep up an act.</p>':''}</div>
   ${rep.rumor?`<div class="panel"><h3>Word going round</h3>${line(rep.rumor.teller,rep.rumor.text)}</div>`:''}
-  <div class="panel"><h3>${g.cfg.m.spec?'Duty: '+esc(d.name):'Duty'}</h3>${dutyTxt}</div>
+  ${d?`<div class="panel"><h3>${g.cfg.m.spec?'The job: '+esc(d.name):'The job'}</h3>${dutyTxt}</div>`:''}
   <div class="panel"><h3 class="teal">After lights out</h3>${g.cfg.m.cam?'<p class="small dim">The cameras caught everyone, and everyone knew.</p>':''}${nights}</div>
   <div class="panel"><h3>Morning count</h3><table>
-  <tr><td>Stores yesterday</td><td>${rep.start}</td></tr><tr><td>Your decision</td><td>${signed(rep.evStores)}</td></tr><tr><td>Duty</td><td>${signed(rep.dutyStores)}</td></tr>
+  <tr><td>Stores yesterday</td><td>${rep.start}</td></tr><tr><td>Your decision</td><td>${signed(rep.evStores)}</td></tr>${d?`<tr><td>The job</td><td>${signed(rep.dutyStores)}</td></tr>`:''}
   <tr><td>Rations (${rep.half?'half':'full'})</td><td>${signed(rep.rations)}</td></tr>
   <tr><td><b>Changed overnight</b></td><td><b class="${rep.nightStores<0?'coral':rep.nightStores>0?'teal':''}">${signed(rep.nightStores)}</b></td></tr><tr><td>Stores now</td><td>${rep.end}</td></tr></table>
   <p class="small">${g.crew.filter(m=>rep.delta[m.id]!==undefined).map(m=>`${esc(m.name)} ${signed(rep.delta[m.id])}`).join(' · ')} <span class="dim">(strength)</span></p>
@@ -260,7 +260,7 @@ function historyOf(c){
   const li=(arr,f)=>arr.slice().reverse().map(f).join('')||'<li class="dim">Nothing yet.</li>';
   return `<details><summary>Seen at night (${c.seen.length})</summary><ul class="small">${li(c.seen,e=>`<li><span class="dim">Day ${e.day}:</span> ${esc(e.text)}${e.noticed&&!g.cfg.m.cam?' <span class="coral">(knew)</span>':''}</li>`)}</ul></details>
   <details><summary>Seen in the open (${c.pub.length})</summary><ul class="small">${li(c.pub,e=>`<li><span class="dim">Day ${e.day}, ${esc(e.title)}:</span> ${esc(e.text)}</li>`)}</ul></details>
-  <details><summary>On duty (${c.dutyLog.length})</summary><ul class="small">${li(c.dutyLog,e=>`<li><span class="dim">Day ${e.day}, on duty:</span> ${esc(e.text)} ${GAIN[e.gain]} <span class="dim">(${dutyRef(e.did,e.name)})</span></li>`)}</ul></details>
+  <details><summary>Jobs done (${c.dutyLog.length})</summary><ul class="small">${li(c.dutyLog,e=>`<li><span class="dim">Day ${e.day}, on a job:</span> ${esc(e.text)} ${GAIN[e.gain]} <span class="dim">(${dutyRef(e.did,e.name)})</span></li>`)}</ul></details>
   <details><summary>Reactions to you (${c.reacts.length})</summary><ul class="small">${li(c.reacts,e=>`<li><span class="dim">Day ${e.day}:</span> ${esc(e.t)}</li>`)}</ul></details>`;
 }
 function notesView(call){
@@ -270,7 +270,7 @@ function notesView(call){
   <div class="h"><span class="small dim">Your reads are saved to the logbook daily.</span>${q('notes')}</div>${tb('notes')}
   ${aboard.map(c=>`<div class="panel"><div class="who" style="margin-top:0">${portrait(c)}<div><b>${esc(c.name)}</b> <span class="dim">${c.role.name}</span>
   <div class="small">${esc(c.quirk)}</div>${g.cfg.m.silent?'':`<div class="small amber">Says: “${C.DRIVES[c.claim].claim}”</div>`}
-  <div class="small dim">Strength ${c.str}/6 · mood <span class="m-${mood(c)}">${mood(c)}</span> · duties ${c.duties}${g.cfg.mode==='endless'?' · aboard since day '+c.joined:''}</div>
+  <div class="small dim">Strength ${c.str}/6 · mood <span class="m-${mood(c)}">${mood(c)}</span> · jobs ${c.duties}${g.cfg.mode==='endless'?' · aboard since day '+c.joined:''}</div>
   ${g.cfg.m.silent?'':c.said.map(s=>`<div class="small">Told you on day ${s.day}: “${esc(s.text)}”</div>`).join('')}</div></div>${historyOf(c)}${guessSel(c)}</div>`).join('')}
   ${g.gone.length?`<div class="panel"><h3>Gone ashore</h3><ul class="small">${g.gone.map(c=>`<li>${esc(c.name)}: ${dn(c.drive,c)}${c.secret?' / '+C.DRIVES[c.secret].name:''} <span class="${(c.guess||[])[0]===c.drive?'teal':'coral'}">(you said ${c.guess&&c.guess[0]?C.DRIVES[c.guess[0]].name:'nothing'})</span></li>`).join('')}</ul></div>`:''}
   ${err?`<p class="coral" role="alert">${esc(err)}</p>`:''}
@@ -301,7 +301,7 @@ function portDoneView(){
 function revealCard(c,brief){
   const t=S.tells(c),gs=c.guess||gu(c.id),ok0=gs[0]===c.drive,ok1=c.secret?gs[1]===c.secret:null;
   const gap=c.shown-c.trust>=2.5?' They smiled more than they meant.':c.trust-c.shown>=2.5?' They liked you more than they let on.':'';
-  const li=o=>`<li><span class="dim">Day ${o.day}, ${o.kind==='night'?'at night':o.kind==='duty'?'on duty':esc(o.title)}:</span> ${esc(c.name)} ${esc(o.text)}</li>`;
+  const li=o=>`<li><span class="dim">Day ${o.day}, ${o.kind==='night'?'at night':o.kind==='duty'?'on a job':esc(o.title)}:</span> ${esc(c.name)} ${esc(o.text)}</li>`;
   const grp={};c.night.forEach(e=>{(grp[e.k]=grp[e.k]||[]).push(e);});
   const rows=Object.keys(grp).sort((a,b)=>grp[b].length-grp[a].length).map(k=>{const to={};grp[k].forEach(e=>{if(e.to!==undefined)to[e.to]=(to[e.to]||0)+1;});
     const who=Object.keys(to).sort((a,b)=>to[b]-to[a]).map(i=>esc(nm(+i))+' '+to[i]).join(', ');
@@ -362,7 +362,7 @@ function logView(){
     return `<div class="panel ent"><div class="row between"><h3>Day ${r.day}</h3><span class="small dim">${esc(r.title)}</span></div>
     <p class="small dim">${esc(r.text)}</p>
     <p><span class="amber">You:</span> ${esc(r.choice)}. <span class="dim">${esc(r.outcome)}</span></p>
-    <p class="small"><b>Duty</b> <span class="dim">(${dutyRef(d.did,d.name)})</span>: ${d.none?'left undone':esc(nm(d.id))+' '+esc(d.text)+' '+GAIN[d.gain]}</p>
+    ${d?`<p class="small"><b>The job:</b> ${d.none?'left undone':esc(nm(d.id))+' '+esc(d.text)+' '+GAIN[d.gain]}</p>`:''}
     <p class="small"><b>Night:</b> ${nights||'you watched nobody'}</p>
     ${r.rumor?`<p class="small"><b>Word:</b> ${esc(nm(r.rumor.teller))} ${esc(r.rumor.text)}</p>`:''}
     ${(r.notes||[]).length?`<p class="small teal">${r.notes.map(esc).join(' ')}</p>`:''}
@@ -403,7 +403,7 @@ function scene(){
   const sp=Math.min(42,158/Math.max(1,crew.length-1)),x0=Math.round((180-(sp*(crew.length-1)+18))/2);
   crew.forEach((c,i)=>{const px=Math.round(x0+i*sp),down=c.str<=0&&view!=='start',pose=Math.floor((frame+i*13)/24)%2;
     if(view==='day'&&sel.watch.includes(c.id)){R(px+5,35,8,2,'#f2b24c');R(px+7,37,4,2,'#f2b24c');R(px+8,39,2,2,'#f2b24c');}
-    if(view==='day'&&(sel.duty===c.id||sel.who===c.id))R(px-1,70,20,2,'#5cc8b4');
+    if(view==='day'&&sel.who===c.id)R(px-1,70,20,2,'#5cc8b4');
     if(down){R(px-4,60,26,10,'#15111c');R(px-3,61,24,8,'#6a5f80');x.drawImage(Sprites.sprite(c,0,true),0,0,18,11,px-3,52,18,11);}
     else x.drawImage(Sprites.sprite(c,pose,c.str<=2&&view!=='start'),px,43);});
   Sprites.cat(x,166-Math.abs((frame/4)%60-30)|0,74,frame);
@@ -437,7 +437,6 @@ app.addEventListener('click',e=>{
   if(a==='replay'){begin(g.seed,g.cfg);return;}
   if(a==='home'){if(g)cfg=S.cfgOf(g.cfg);view='start';render(true);return;}
   if(a==='choice'){sel.c=i;render();return;}
-  if(a==='duty'){sel.duty=i;render();return;}
   if(a==='who'){sel.who=sel.who===i?null:i;render();return;}
   if(a==='watch'){toggleWatch(i);render();return;}
   if(a==='ration'){sel.half=b.dataset.v==='1';render();return;}
@@ -454,11 +453,11 @@ app.addEventListener('click',e=>{
 function toggleWatch(id){const c=byId(id);if(g.cfg.m.cam||!c||c.str<=0)return;const W=S.watchesFor(g.crew.length);
   if(sel.watch.includes(id))sel.watch=sel.watch.filter(x=>x!==id);else{sel.watch.push(id);if(sel.watch.length>W)sel.watch.shift();}}
 function endDay(){
-  if(sel.c===null||sel.duty===null)return;
+  if(sel.c===null)return;
   const cu=S.today(g);if(cu.ev.ask&&!g.cfg.m.auto&&cu.ev.ch[sel.c][0].includes('{s}')&&sel.who===null)return;
-  const watch=sel.watch.filter(id=>{const c=byId(id);return c&&c.str>0;}),e={d:[sel.c,sel.duty,watch,sel.half,sel.who],gs:snap()};
+  const watch=sel.watch.filter(id=>{const c=byId(id);return c&&c.str>0;}),e={d:[sel.c,-1,watch,sel.half,sel.who],gs:snap()};
   if(note.trim())e.n=note.trim().slice(0,400);
-  rep=S.playDay(g,{c:sel.c,duty:sel.duty,watch,half:sel.half,who:sel.who});hist.push(e);
+  rep=S.playDay(g,{c:sel.c,watch,half:sel.half,who:sel.who});hist.push(e);
   sel=Object.assign(fresh(),{half:sel.half});note='';store.set();view='report';render(true);
 }
 app.addEventListener('input',e=>{if(e.target.id==='note')note=e.target.value;if(e.target.id==='seed')e.target.setCustomValidity('');});

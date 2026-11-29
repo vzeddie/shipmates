@@ -2,7 +2,7 @@
 'use strict';
 const C = root.ShipContent;
 const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10;
-const P = {clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:19.5, honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
+const P = {clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:20.6, dd:[0,-1.9,-4.5,-7.3], honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(key){let a=hash(String(key));return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -16,12 +16,15 @@ const MODS=['narrow','silent','auto','hard','cam','stakes','fog','rumor','loyal'
 function cfgOf(c){c=c||{};const level=clamp(Math.round(+c.level)||1,1,3),depth=clamp(Math.round(+c.depth)||1,1,2),m={};
   MODS.forEach(k=>m[k]=c.m&&c.m[k]?1:0);
   if(m.silent)m.rumor=0;
-  return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8),m};}
+  return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8),diff:clamp(Math.round(+c.diff)||0,0,3),m};}
+const DIFFCODE=['','d','k','z'];
+// Food per person at the start, and how much each port restocks, shrink as the setting gets harder.
+const startPP=cfg=>P.start+P.dd[cfg.diff||0];
 function baseCode(c){return (c.mode==='endless'?'e':'v')+c.level+(c.depth===2?'b':'a')+c.n;}
-function cfgCode(c){return baseCode(c)+MODS.filter(k=>c.m&&c.m[k]).map(k=>MODCODE[k]).join('');}
-function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([nsrhcxfulmop]*))?$/.exec(String(s||'').toLowerCase().trim());
-  if(!m)return null;const mm={};MODS.forEach(k=>mm[k]=(m[6]||'').includes(MODCODE[k])?1:0);
-  return {seed:m[1],cfg:m[2]?cfgOf({mode:m[2]==='e'?'endless':'voyage',level:+m[3],depth:m[4]==='b'?2:1,n:+m[5],m:mm}):null};}
+function cfgCode(c){return baseCode(c)+DIFFCODE[c.diff||0]+MODS.filter(k=>c.m&&c.m[k]).map(k=>MODCODE[k]).join('');}
+function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([dkz]?)([nsrhcxfulmop]*))?$/.exec(String(s||'').toLowerCase().trim());
+  if(!m)return null;const mm={};MODS.forEach(k=>mm[k]=(m[7]||'').includes(MODCODE[k])?1:0);
+  return {seed:m[1],cfg:m[2]?cfgOf({mode:m[2]==='e'?'endless':'voyage',level:+m[3],depth:m[4]==='b'?2:1,n:+m[5],diff:Math.max(0,DIFFCODE.indexOf(m[6]||'')),m:mm}):null};}
 const drivesFor=L=>C.DRIVE_KEYS.filter(k=>C.DRIVES[k].lvl<=L);
 const profFor=L=>drivesFor(L).filter(k=>C.DRIVES[k].prof);
 const watchesFor=n=>n>=6?2:1;
@@ -87,7 +90,7 @@ function relate(g,r,c){
 }
 function setup(seed,cfg){
   cfg=cfgOf(cfg);seed=String(seed);
-  const g={seed,cfg,day:1,stores:Math.round(P.start*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null};
+  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null};
   const r=rng(seed+':crew:'+baseCode(cfg));
   shuffle(r,C.ROLES).slice(0,cfg.n).forEach(role=>g.crew.push(newPerson(g,r,role)));
   g.crew.forEach(c=>relate(g,r,c));
@@ -114,11 +117,8 @@ function today(g){
     else if(sk.length){o=pick(r,sk).id;s=pick(r,act.filter(x=>x.id!==o)).id;}
   }
   if(!ev.subj)s=-1;
-  const roles=new Set(g.crew.map(c=>c.role.id)),duties=C.DUTIES.filter(d=>!d.role||roles.has(d.role));
-  const duty=pick(rng(g.seed+':duty:'+g.day),duties);
-  const auto=pool.length?pick(rng(g.seed+':auto:'+g.day+':'+g.port),pool).id:-1;
   const fog=g.cfg.m.fog&&act.length>1?pick(rng(g.seed+':fog:'+g.day+':'+g.port),act).id:-1;
-  return g.cur={day:g.day,port:g.port,ev,s,o,duty,auto,fog};
+  return g.cur={day:g.day,port:g.port,ev,s,o,fog};
 }
 function fillT(g,t,cur){const n=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'';};return t.replace(/\{s\}/g,n(cur.s)).replace(/\{o\}/g,n(cur.o));}
 
@@ -226,8 +226,9 @@ function scaleS(g,v){const K=g.crew.length/4,mult=g.cfg.mode==='endless'?1+P.ram
 // ---------- a day ----------
 function playDay(g,inp){
   const cur=today(g),ev=cur.ev,ci=clamp(inp.c|0,0,ev.ch.length-1),ch=ev.ch[ci],d=g.day,n=g.crew.length,K=n/4;
-  // A job event names someone only when the choice sends them. With duty by lot that someone is drawn
-  // for you, otherwise it is the person you picked (an old save without a pick keeps the drawn one).
+  // Some events involve one person: a job, a favour or a burden. The response names them only if it
+  // sends or rewards or burdens someone. With picking by lot that person is drawn for you, otherwise it is
+  // the person you picked.
   if(ev.ask){if(!ch[0].includes('{s}'))cur.s=-1;else if(!g.cfg.m.auto){const w=g.crew.find(c=>c.id===inp.who&&c.str>0);if(w)cur.s=w.id;}}
   const mult=g.cfg.mode==='endless'?1+P.ramp*g.port:1;
   const R=k=>rng(g.seed+':'+d+':'+g.port+':'+k);
@@ -271,7 +272,10 @@ function playDay(g,inp){
           const rm={day:d,teller:tell.id,about:sub.id,text:txt,ok};tell.rumored.push(rm);g.rumors.push(rm);rep.rumor=rm;}}}}
 
   // 3. Consequences of the call
-  const fx=ch[1],s=cur.s>=0?by(cur.s):null,o=cur.o>=0?by(cur.o):null;let evS=0;
+  const fx=Object.assign({},ch[1]),s=cur.s>=0?by(cur.s):null,o=cur.o>=0?by(cur.o):null;let evS=0;
+  // Somebody adept at the trade gets through the job with less damage and better odds.
+  rep.fit=!!(ev.role&&s&&(fx.sub!==undefined||fx.risk)&&s.role.id===ev.role);
+  if(rep.fit){if(fx.sub<0)fx.sub=Math.min(0,fx.sub+1);if(fx.risk)fx.risk=[Math.min(.95,fx.risk[0]+.15)].concat(fx.risk.slice(1));}
   if(fx.s)evS+=sc(fx.s);
   if(fx.all)g.crew.forEach(c=>c.str+=fx.all);
   if(fx.sub&&s)s.str+=fx.sub;
@@ -309,9 +313,10 @@ function playDay(g,inp){
   g.crew.forEach(c=>c.str=clamp(c.str,0,MAXSTR));
   let s0=g.stores;g.stores=Math.max(0,g.stores+evS);rep.evStores=g.stores-s0;
 
-  // 4. Duty
-  const duty=cur.duty,dutyId=g.cfg.m.auto?cur.auto:inp.duty,asg=dutyId>=0?by(dutyId):null;s0=g.stores;
-  if(asg&&asg.str>0){
+  // 4. A job event: whoever was sent does it, well or badly
+  const duty=ev.job,dutyId=duty&&fx.job?cur.s:-1,asg=dutyId>=0?by(dutyId):null;s0=g.stores;
+  if(!duty){rep.duty=null;}
+  else if(asg&&asg.str>0){
     const avg=g.crew.reduce((x,c)=>x+c.duties,0)/n;
     act.forEach(q=>{const weak=weakOf(g,q.id);shown[q.id]=(shown[q.id]||0)+both(q,(w,h)=>assignDelta(q,asg,w,h,weak,avg));});
     const acts=dutyActs(g,asg,duty,avg),weak=weakOf(g,asg.id),h=hOf(asg);
@@ -437,7 +442,7 @@ function doPort(g,guess){
   g.gone.push(c);g.crew=g.crew.filter(x=>x!==c);
   const nc=newPerson(g,r,c.role);nc.joined=g.day;g.crew.push(nc);
   g.crew.forEach(x=>relate(g,r,x));
-  const res=Math.round(g.crew.length*P.res[Math.min(g.port,P.res.length-1)]);
+  const res=Math.round(g.crew.length*P.res[Math.min(g.port,P.res.length-1)]*startPP(g.cfg)/P.start);
   g.stores+=res;g.crew.forEach(x=>{x.str=clamp(x.str+1,0,MAXSTR);x.trust=clamp(x.trust+P.leave,0,10);x.shown=clamp(x.shown+P.leave,0,10);});
   g.port++;g.lastWatch=[];
   Object.assign(rec,{gone:c.id,newcomer:nc.id,res,reason:info.reason,guess:c.guess});g.ports.push(rec);

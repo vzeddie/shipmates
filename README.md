@@ -14,11 +14,13 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
 - **Mode:** Voyage (20 or 30 days) or Endless (ports every 10 days, crew turnover, shrinking supplies)
 - **Level 1 / 2 / 3:** 6, 9 or 12 possible drives
 - **Crew:** 4 to 8. With more crew than drives, people can share a drive, though that gets less likely the more people share one
+- **Stores:** Easy, Medium, Hard or Impossible. It sets how much food you start with and how much each port restocks, and nothing about the crew. In the observer sim, a careful player ends a voyage with about 15 stores left on Easy, about 8 on Medium and about 4 on Hard. On Impossible they end with about 1 or 2, and most runs hit an empty shelf at some point.
+- **Who does what:** there's no daily chore. Instead, some events involve one person, and you pick who. A job (a pool that includes ones nobody aboard is trained for) goes to whoever you send, and somebody adept at the trade does it better. A favour or a burden (the warm bunk, the extra portion, whose cabin goes cold) goes to whoever you choose. If the response you pick names nobody, nobody is picked.
 - **Modifiers** (all optional, each gets its own best score):
   - *Secret drives:* everyone also has a second drive that shows mostly at night and when they're worn down
   - *Process of elimination:* every 3 days, one wrong drive is struck off each crewmate's list
   - *Silent crew:* nobody says what drives them
-  - *Duty by lot:* a random crewmate gets the daily duty, and the same goes for any job an event needs someone for (otherwise you pick who goes)
+  - *Picked by lot:* a random crewmate does every job and gets every favour or burden, instead of the one you choose
   - *Weight of the call:* each choice gets a coloured edge from cheap to costly
   - *Cameras:* you see everyone every night, but they know you can
   - *Stakes rise:* the heavier your decision, the less people can keep up an act, so hard calls show you more
@@ -27,16 +29,16 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
   - *Loyalty:* people notice who you favour, and the favourite gets bolder about who they are
   - *Mutiny clock:* once enough of the crew has stopped trusting you a countdown starts, and if it runs out the run ends (replaces the port mutiny check)
   - *No logbook:* no records to look back on until the run is over
-  - *Show the specialist:* names each duty and stars whoever fits it best. Without it you only get a description of the work and judge from everyone's job title
+  - *Show the specialist:* names each job and stars whoever fits it best. Without it you only get a description of the work and judge from everyone's job title
 
 ## Voyage codes
 
-Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6nc`. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock, `o` no logbook and `p` show the specialist. The same seed gives the same crew whatever the modifiers.
+Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><stores><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6knc`. The stores letter is blank for Easy, then `d` Medium, `k` Hard and `z` Impossible. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock, `o` no logbook and `p` show the specialist. The same seed gives the same crew whatever the modifiers.
 
 ## Files
 
 - `index.html`: UI, views, tooltips, logbook
-- `content.js`: drives, roles, duties, events and responses
+- `content.js`: drives, roles, events (including the pool of jobs) and responses
 - `engine.js`: seeded simulation, behaviour model, trust, ports
 - `sprites.js`: procedural pixel sprites
 - `build.js`: bundles everything into one HTML file (no dependencies)

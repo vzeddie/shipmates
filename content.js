@@ -152,7 +152,7 @@ E('fever','Fever in the bunks',"{s} has a fever and has been shivering since bre
   ['asks {s} a lot of questions about the symptoms.',{curious:1.6,care:.5},'s'],
   ['mentions {s} skipped the filter check last week.',{hurt:1,fair:.5,glory:.3},'s'],
   ['asks who pays if the medicine runs out.',{profit:1.5,self:.6}]]),
-E('salvage','Drifting cargo pod',"A sealed pod is tumbling past the ship, and it could be full of food.",1,[
+E('salvage','Drifting cargo pod',"A sealed pod is tumbling past the ship, and it could be full of food. Somebody would have to fly out, match its spin and haul it in.",1,[
   ['Send {s} out to grab it',{sub:-1,risk:[.65,7,"It turns out to be full of tinned food.","It's empty, and the trip was for nothing."]},"{s} climbs into a suit and heads for the airlock.",['gamble','burdenS']],
   ['Stay on course',{},"You watch the pod slide out of sight.",['safe']]],[
   ['checks how much fuel a grab would burn.',{mission:1.4,profit:.6,self:.3}],
@@ -272,7 +272,7 @@ E('inspect','Remote inspection',"The company wants a status report sent tonight.
   ['asks how the report affects pay.',{profit:1.3,self:.6}],
   ['adds a paragraph about their own work.',{glory:1.6}],
   ["offers to write it however you'd like.",{approval:1.6,hide:.3}]]),
-E('frost','Frozen intake',"Ice has built up and is starting to choke the air intake.",1,[
+E('frost','Frozen intake',"Ice has built up and is starting to choke the air intake, and it has to be chipped clear from outside.",1,[
   ['Send {s} to chip it',{sub:-2},"{s} comes back inside shivering, with blue lips.",['burdenS']],
   ['Burn fuel to thaw it',{s:-4},"It costs fuel, but nobody gets hurt.",['spend']]],[
   ['watches the air pressure without blinking.',{mission:1.4,care:.4}],
@@ -505,9 +505,32 @@ E('cabin','A cold cabin',"The reactor needs a rest, so one cabin has to go cold 
   ["says they'll go along with whatever you decide.",{approval:1.4,harmony:.5}]])
 ];
 
-// Events where somebody has to go and do the job. The player picks who, unless duty-by-lot is on.
-const ASK = {salvage:'Who goes out?', shift:'Who takes the night watch?', frost:'Who goes out to chip the ice?'};
-EVENTS.forEach(e => { if (ASK[e.id]) e.ask = ASK[e.id]; });
+// Events that make you pick a person: somebody to do a job, or to win or lose something.
+// The question is shown above the crew list. If the response you choose names nobody, nobody is picked.
+const ASK = {salvage:'Who goes out?', shift:'Who takes the night watch?', frost:'Who goes out to chip the ice?',
+  bunk:'Who gets the warm bunk?', portion:'Who gets the extra portion?', suit:'Who keeps the good suit?',
+  cabin:'Whose cabin goes cold?', letters:'Whose letter is urgent?', trade:'Who is the medicine for?'};
+// Trades: somebody adept at it does the job better.
+const ROLE = {salvage:'pilot', shift:'engineer', frost:'deckhand'};
+EVENTS.forEach(e => { if (ASK[e.id]) e.ask = ASK[e.id]; if (ROLE[e.id]) e.role = ROLE[e.id]; });
+
+// The pool of jobs. Any of them can come up, whether or not anybody aboard is trained for it,
+// so sometimes there is no right person and you still have to pick one.
+const JOB_R = [
+  ['says it is better done sooner than later.',{mission:1.4}],
+  ['asks to be left out of it, politely.',{self:1.6}],
+  ['volunteers where you can hear it.',{glory:1,approval:1.1}],
+  ["asks whether it is anyone else's turn.",{fair:1.6}],
+  ['wants to know how it works before anybody starts.',{curious:1.6}],
+  ['offers to give {s} a hand with it.',{help:1.2},'s'],
+  ['lingers by the hatch to see who gets picked.',{approval:1.4,glory:.4}],
+  ['wonders aloud what the others are doing instead.',{hide:1.5,self:.4}]
+];
+DUTIES.forEach(d => EVENTS.push({
+  id:'job_' + d.id, title:'A job needs doing', text:d.desc, subj:1, job:d, ask:'Who does it?',
+  ch:[['Send {s}',{job:1},'{s} gets on with it.',[]], ['Leave it',{job:0},'It stays undone.',[]]],
+  r:JOB_R
+}));
 
 root.ShipContent = {DRIVES,DRIVE_KEYS,ROLES,DUTIES,N1,N2,QUIRKS,VOICES,GENERIC,HELP_X,HURT_X,TAGS,REACT,STATIONS,EVENTS};
 })(typeof window !== 'undefined' ? window : globalThis);
