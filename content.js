@@ -182,7 +182,7 @@ E('storm','Charged dust front',"A wall of charged dust is sitting right across y
   ['is already in the padded seat.',{self:1.8}],
   ['asks for the log to record who was flying.',{glory:1.4,fair:.5,approval:.3}],
   ['watches the static crawl across the hull, wide-eyed.',{curious:1.7}],
-  ['talks quietly to whoever looks frightened.',{harmony:1.2,care:1}]]),
+  ['talks quietly to {x}.',{harmony:1.2,help:1},'x']]),
 E('birthday','A birthday',"It's {s}'s birthday, and somebody remembered there are tinned peaches at the back of the pantry.",1,[
   ['Open the peaches',{s:-2,all:1},"There's a lot of laughing, and everyone ends up with sticky fingers.",['warm','spend']],
   ['Save them',{},"You promise everyone a proper celebration once you've arrived.",['safe']],

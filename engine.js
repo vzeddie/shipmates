@@ -125,7 +125,13 @@ function fillT(g,t,cur){const n=id=>{const c=id>=0?byId(g,id):null;return c?c.na
 // ---------- the options people choose between ----------
 function pubActs(g,q,cur){
   const D=new Set(drivesFor(g.cfg.level)),out=[],ev=cur.ev;
+  const others0=g.crew.filter(o=>o.id!==q.id),sh0=1/Math.max(1,others0.length);
   ev.r.forEach(([t,f,to,fl],j)=>{
+    if(to==='x'){ // aimed at any one of the others: one act per person, so the text names them
+      const ff={};let keep=false;
+      for(const k in f){if(k==='help'){ff.help=f.help;keep=true;}else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}}
+      if(keep)others0.forEach(o=>out.push({k:'r'+j,f:ff,to:o.id,sh:sh0,t:t.replace(/\{x\}/g,o.name),v:fl==='v',w:fl==='w'}));
+      return;}
     const tid=to==='s'?cur.s:to==='o'?cur.o:undefined;
     if(tid!==undefined&&(tid<0||tid===q.id))return;
     const ff={};let keep=false;
@@ -248,6 +254,7 @@ function playDay(g,inp){
   act.forEach(q=>{const weak=weakOf(g,q.id);shown[q.id]=(shown[q.id]||0)+both(q,(w,h)=>tagDelta(q,h,w,ch[3],cur,weak));});
 
   // 2. What each person does in front of you
+  rep.sDay=g.crew.map(c=>[c.id,c.str]);
   const resp={};
   act.forEach(q=>{
     const acts=pubActs(g,q,cur),weak=weakOf(g,q.id),h=hOf(q),kk=stk*(lead0&&lead0.id===q.id?.5:1),mk=kk>=1?true:kk;
@@ -347,6 +354,7 @@ function playDay(g,inp){
   rep.rations=g.stores-s0;
 
   // 6. Night: what people do when they think nobody is looking
+  rep.sNight=g.crew.map(c=>[c.id,c.str]);
   const cam=!!g.cfg.m.cam,W=cam?g.crew.map(c=>c.id):(inp.watch||[]).filter(id=>by(id));s0=g.stores;rep.watch=W.slice();
   W.forEach(id=>{if(by(id).str<=0)rep.night.push({id,text:null});});
   shuffle(R('nightorder'),g.crew).forEach(c=>{
@@ -368,7 +376,7 @@ function playDay(g,inp){
     if(watched&&c.id===fogId)rep.night.push({id:c.id,text:null,fog:true});
     else if(watched){
       const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night'};c.obs.push(ob);rep.obs.push(ob);
-      c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed,weak:weak.slice()});
+      c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed});
       if(noticed)both(c,w=>(cam?P.camPen:1)*P.k*(-.5-1.2*(w.hide||0)+.6*(w.approval||0)));
     }
   });
