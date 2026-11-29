@@ -36,7 +36,7 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
 
 ## Looks
 
-*Felt and enamel pins* (at the bottom of the modifiers on the settings screen) is a look and not a rule. The ship becomes a felt scene with stitched seams, the crew become enamel pins with a metal edge in gold, silver or rose gold, the cat becomes felt, and the panels and buttons are stitched and rounded. It changes nothing about the game: it isn't in the voyage code, it has no best score of its own, and you can switch it on or off at any time from the menu. It's saved in your browser and not with the run.
+*Felt and enamel pins* (at the bottom of the modifiers on the settings screen) is a look and not a rule. The ship becomes a felt scene with stitched seams, the crew and the cat become enamel pins with a dark metal edge, a glint, and gold, silver or rose gold detail at the neck and belt, and the panels and buttons are stitched and rounded. It changes nothing about the game: it isn't in the voyage code, it has no best score of its own, and you can switch it on or off at any time from the menu. It's saved in your browser and not with the run.
 
 Whichever look you use, the crew now hop. Each one has their own rhythm, now and then they do a quick double hop, someone worn out hops lower, and whoever you pick to watch or send gets a hop straight away. With *reduce motion* set in your system settings, nothing moves.
 
@@ -49,6 +49,6 @@ Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level>
 - `index.html`: UI, views, tooltips, logbook, the scene, and the felt look's styles
 - `content.js`: drives, roles, events (including the pool of jobs) and responses
 - `engine.js`: seeded simulation, behaviour model, trust, ports
-- `sprites.js`: procedural sprites (pixel art and enamel pins), the felt cat, and the crew's hop
+- `sprites.js`: procedural sprites (pixel art and enamel pins, the cat included), and the crew's hop
 - `build.js`: bundles everything into one HTML file (no dependencies)
 - `.github/workflows/build.yml`: runs the build on every push to main

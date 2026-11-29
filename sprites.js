@@ -4,7 +4,9 @@ const SKIN=['#f4cfae','#e0ab80','#c4895c','#9a6642','#704630','#f0bd98'];
 const HAIR=['#2a2326','#5a3a26','#a8642f','#d9b25a','#8f8f99','#7b3f6b','#2f5f66','#b8463c','#e6e1d3'];
 const ACC=['#b8474a','#2f6f8f','#caa23c','#58b59a','#d8574f','#8e6bd1'];
 const W=18,H=26;
-// Enamel pins get a metal edge in gold, silver or rose gold: [lit edge, face, shaded edge].
+// Enamel pins have a dark black-nickel edge so they stand out from the felt, with a faint sheen along the top and bottom.
+// Each crewmate also has gold, silver or rose gold detail at the neck and belt: [lit, face, shaded].
+const EDGE=['#2e2640','#15101c','#0b0810'];
 const METAL=[['#f0d172','#d0a443','#8a6120'],['#e3e8f1','#b4bccb','#727b8f'],['#f6c3b5','#d99888','#94594e']];
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 const dim=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
@@ -47,8 +49,8 @@ function build(c,pose,tired,look){
   }
   const out=g.map(r=>r.slice());
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!g[y][x]&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>g[y+dy]&&g[y+dy][x+dx]))
-    // A pin's raised metal edge catches the light along its top, is in shade along its bottom, and is plain metal at the sides.
-    out[y][x]=pin?(g[y+1]&&g[y+1][x]?mt[0]:g[y-1]&&g[y-1][x]?mt[2]:mt[1]):'#15111c';
+    // The raised edge catches the light along its top, is in shade along its bottom, and is plain metal at the sides.
+    out[y][x]=pin?(g[y+1]&&g[y+1][x]?EDGE[0]:g[y-1]&&g[y-1][x]?EDGE[2]:EDGE[1]):'#15111c';
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x2=cv.getContext('2d');
   out.forEach((row,y)=>row.forEach((col,x)=>{if(col){x2.fillStyle=col;x2.fillRect(x,y,1,1);}}));
   return cv;
@@ -77,10 +79,19 @@ function hop(i,frame,tired,popAt){
   const end=dbl?2*len+1:len;
   return {y:0,air:false,squash:p===end||p===period-1};
 }
-function cat(ctx,x,y,t,look){const felt=look==='felt',o=felt?'#9a5a2c':'#15111c',f=felt?'#e8a561':'#c98a4b';const R=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h);};
-  R(0,3,8,5,o);R(1,4,6,3,f);R(6,0,6,6,o);R(7,1,1,1,f);R(10,1,1,1,f);R(7,2,4,3,f);R(8,3,1,1,o);R(10,3,1,1,o);R(-2,t%40<20?0:1,2,5,o);R(1,8,2,1,o);R(5,8,2,1,o);
-  if(felt){R(7,1,1,1,'#f4b8b0');R(10,1,1,1,'#f4b8b0');R(8,3,1,1,'#2a1a14');R(10,3,1,1,'#2a1a14');R(9,4,1,1,'#f4b8b0'); // pink ears and nose, bead eyes
-    for(let i=1;i<7;i+=2)R(i,5,1,1,'#9a5a2c'); // a row of stitches along the body
-    R(-1,t%40<20?1:2,1,3,'#e8a561');}}  // a lighter felt tail
+// The cat is a pin too in the felt look. paintCat takes a rectangle painter, so the same shape can be filled flat for its shadow.
+function paintCat(R,t,pin){
+  const o=pin?EDGE[1]:'#15111c',f=pin?'#f2a350':'#c98a4b',ty=t%40<20?0:1;
+  R(0,3,8,5,o);R(1,4,6,3,f);R(6,0,6,6,o);R(7,1,1,1,f);R(10,1,1,1,f);R(7,2,4,3,f);R(8,3,1,1,o);R(10,3,1,1,o);R(-2,ty,2,5,o);R(1,8,2,1,o);R(5,8,2,1,o);
+  if(pin){R(7,1,1,1,'#f4b0aa');R(10,1,1,1,'#f4b0aa');R(9,4,1,1,'#f4b0aa');   // pink ears and nose
+    R(-1,ty+1,1,3,f);R(2,4,2,1,'#ffe9bd');R(6,4,1,2,'#ffd75e');}   // an orange tail, a glint on the back, and a gold collar
+}
+const catShades=[];
+function catShadow(t){const k=t%40<20?0:1;if(catShades[k])return catShades[k];
+  const cv=document.createElement('canvas');cv.width=16;cv.height=12;const x=cv.getContext('2d');x.fillStyle='#0e061a';
+  paintCat((a,b,w,h)=>x.fillRect(a+3,b,w,h),k?20:0,true);return catShades[k]=cv;}
+function cat(ctx,x,y,t,look){const pin=look==='felt';
+  if(pin){ctx.globalAlpha=.5;ctx.drawImage(catShadow(t),x-2,y+1);ctx.globalAlpha=1;}
+  paintCat((a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h);},t,pin);}
 root.Sprites={sprite,shadow,hop,cat,W,H};
 })(window);
