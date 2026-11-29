@@ -532,5 +532,75 @@ DUTIES.forEach(d => EVENTS.push({
   r:JOB_R
 }));
 
-root.ShipContent = {DRIVES,DRIVE_KEYS,ROLES,DUTIES,N1,N2,QUIRKS,VOICES,GENERIC,HELP_X,HURT_X,TAGS,REACT,STATIONS,EVENTS};
+// Events the crew brings about. Bad blood needs two people who can't stand each other, and something gone
+// missing makes people look at whoever they already distrust.
+EVENTS.push(
+E('feud','Bad blood',"{s} and {o} have been at each other for days, and the rest of the crew is starting to take sides.",2,[
+  ['Put them on the same shift until they sort it out',{pair:'together'},"You put them on the same shift and tell them to sort it out.",['order','gamble']],
+  ['Keep them on opposite watches',{pair:'apart',s:-1},"You redraw the watch bill so they hardly see each other. It costs a little, but the shouting stops.",['spend','lenient']],
+  ['Side with {s}',{pair:'s'},"You make it plain that you think {s} is in the right.",['favorS','burdenO']]],[
+  ["takes {s}'s side.",{help:1.1},'s'],
+  ["takes {o}'s side.",{help:1.1},'o'],
+  ['says they should both be docked a ration.',{fair:1.4,mission:.4}],
+  ['keeps well out of it.',{self:1.4,hide:.5}],
+  ['tries to get them to talk it through.',{harmony:1.6,care:.3}],
+  ["says it's slowing the work down.",{mission:1.5}],
+  ['stirs it up whenever {x} walks past.',{hurt:1,glory:.3},'x']]),
+E('kit',"Something's gone missing","{s}'s good knife has gone from their bunk, and {s} wants it found.",1,[
+  ['Search every bunk',{},"You turn the bunks over. The knife turns up wedged behind {s}'s own mattress, and nobody apologises for the looks they gave each other.",['search','harsh']],
+  ['Tell {s} to mind their own things',{},"{s} goes off muttering.",['refuseS']],
+  ['Give {s} the spare from the tool locker',{s:-1},"{s} takes it, though plainly they'd rather know who had theirs.",['favorS']]],[
+  ['looks hard at {x}.',{hurt:1,fair:.3},'x'],
+  ['says {x} would never.',{help:1,harmony:.3},'x'],
+  ["asks what a knife like that is worth.",{profit:1.4}],
+  ['offers to help {s} look.',{help:1,care:.3},'s'],
+  ["says nobody's searching their bunk.",{hide:1.6,self:.4}],
+  ['says it will turn up, and gets back to work.',{mission:1.4,harmony:.3}],
+  ['wants to know exactly when it was last seen.',{curious:1.4,fair:.4}]])
+);
+// Raised by the crew itself when enough of them have lost faith in you. Not part of the daily cycle.
+const DEPUTATION = E('deputation','The crew sends someone',"{s} knocks on your hatch. Some of the crew have had enough, and {s} has come to say so on their behalf.",1,[
+  ['Hear them out and give ground',{griev:'yield',s:-3},"You listen, and agree to an extra ration at supper and a fairer share of the hard jobs.",['warm','lenient','spend']],
+  ['Hear them out, but change nothing',{griev:'listen'},"You hear every word, thank {s}, and change nothing.",['honest']],
+  ['Send {s} back to work',{griev:'dismiss'},"You tell {s} the ship isn't run by committee.",['order','warnS']],
+  ["Dock {s}'s ration as an example",{griev:'punish',sub:-1},"{s} goes without supper, and everyone knows why.",['harsh','burdenS','order']]],[
+  ['stands behind {s}.',{help:1,fair:.6},'s'],
+  ['keeps well out of it.',{self:1.4,hide:.6}],
+  ['says the work comes first.',{mission:1.5}],
+  ['tells you, privately, that they have no complaint.',{approval:1.6}],
+  ['adds a grievance of their own.',{fair:1.2,glory:.5}],
+  ['tries to calm everyone down.',{harmony:1.6}],
+  ["asks what's in it for them.",{profit:1.4,self:.4}],
+  ['says {s} only wants the attention.',{hurt:1,glory:.4},'s']]);
+
+// Each trade has its own late-night work, which helps the ship a little and says something about whoever does it.
+const TRADE = {
+  engineer:     {t:'stays down in the engine room, nursing the drive coil.', f:{mission:1.4,curious:.5,approval:.3,self:-.7}},
+  cook:         {t:"sets tomorrow's bread to prove in the galley.", f:{harmony:1,care:.6,mission:.7,self:-.6}},
+  medic:        {t:'looks in on {x} before turning in.', f:{care:1.2,mission:.5,self:-.5}, help:.7},
+  navigator:    {t:'stays up re-plotting the course by the stars.', f:{mission:1.2,curious:.8,self:-.6}},
+  deckhand:     {t:'walks the decks on a late round.', f:{mission:1.1,approval:.5,care:.3,self:-.6}},
+  quartermaster:{t:'recounts the stores, shelf by shelf.', f:{fair:1.1,mission:.7,hide:.3,self:-.5}},
+  signals:      {t:'sits up with headphones on, listening to the static.', f:{curious:1.2,mission:.5,hide:.3,self:-.5}},
+  pilot:        {t:'takes the night helm so the autopilot can rest.', f:{mission:1.2,glory:.5,self:-.6}}
+};
+
+// What the crew get up to among themselves. {a} and {b} are the pair, {c} a third crewmate.
+const SOCIAL = {
+  topics:['whose turn it was to clean the heads','a borrowed mug that came back chipped','the last of the coffee','who left the hatch open','a joke that went too far','the noise in the bunk room','a spanner that never came back','who gets the bottom bunk','somebody whistling on watch','a ration that looked bigger than the others'],
+  quarrel:['{a} and {b} have words on the mess deck over {topic}.','{a} and {b} get into it over {topic}, loud enough to hear from the bridge.','{a} snaps at {b} over {topic}, and {b} snaps straight back.'],
+  scuffle:['It comes to shoving, and {b} ends up against the bulkhead.','Fists fly before anyone can get between them.'],
+  peace:['{c} steps between them and talks them both down.','{c} puts a mug of tea in front of each of them and makes them sit.'],
+  egg:["{c} leans in the hatchway and watches, and doesn't try to stop it.",'{c} says something that only makes it worse.'],
+  friends:['{a} and {b} eat together again, heads close.','{a} saves {b} the good seat in the mess.','{a} and {b} are trading jokes on the night watch.',"{a} patches {b}'s jacket without being asked."],
+  cold:['{a} gets up and leaves when {b} sits down.',"{a} won't pass {b} the salt.",'{a} and {b} work the same corridor all day without a word.'],
+  grumble:['You overhear {a} grumbling about you to {b}.','{a} goes quiet when you walk in, and {b} looks at the floor.'],
+  defend:['When {b} starts grumbling about you, {a} tells them to give it a rest.','{a} sticks up for you when {b} mutters about your orders.']
+};
+// What a crewmate might tell you in private about someone else's night. {x} is whoever it was done to.
+const WITNESS = {skim:'pocket a ration from stores', smuggle:"take a ration from stores and leave it in {x}'s bunk", steal:"eat {x}'s portion off the galley shelf",
+  pry:'prise something loose in the engine bay', locker:"go through {x}'s locker", give:'slip their own supper to {x}',
+  signal:'at a porthole, flashing a torch into the dark', sab:'coming out of your cabin'};
+
+root.ShipContent = {DRIVES,DRIVE_KEYS,ROLES,DUTIES,N1,N2,QUIRKS,VOICES,GENERIC,HELP_X,HURT_X,TAGS,REACT,STATIONS,EVENTS,DEPUTATION,TRADE,SOCIAL,WITNESS};
 })(typeof window !== 'undefined' ? window : globalThis);
