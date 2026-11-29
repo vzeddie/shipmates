@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shipmates</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10131d;--panel:#1b2031;--line:#333b57;--ink:#ece6d8;--dim:#a2a6bd;--amber:#f2b24c;--teal:#5cc8b4;--coral:#ec7b69;--btn:#252c44}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:14px 12px 56px}
+h1,h2,h3,.px{font-family:'Pixelify Sans',ui-monospace,monospace;letter-spacing:.02em;margin:0;line-height:1.2}
+h1{font-size:44px;color:var(--amber)}h2{font-size:23px}h3{font-size:18px}
+p{margin:8px 0}.dim{color:var(--dim)}.small{font-size:14px}.amber{color:var(--amber)}.teal{color:var(--teal)}.coral{color:var(--coral)}
+.panel{background:var(--panel);border:2px solid var(--line);padding:12px;margin-top:12px;box-shadow:3px 3px 0 #080a10}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--line);padding:10px 12px;border-radius:0}
+button{cursor:pointer;text-align:left}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+button[aria-pressed=true]{border-color:var(--amber);background:#3a3328}
+.go{display:block;width:100%;margin-top:14px;text-align:center;background:var(--amber);border-color:var(--amber);color:#201705;font-weight:700}
+.go:disabled{background:var(--btn);border-color:var(--line);color:var(--dim);opacity:1}
+.go.alt{background:var(--btn);color:var(--ink);border-color:var(--line);font-weight:400}
+.stack{display:grid;gap:8px;margin-top:10px}.two{grid-template-columns:1fr 1fr}
+.two button{font-size:14px;padding:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+canvas{image-rendering:pixelated;display:block}
+#scene{width:100%;border:2px solid var(--line);margin-top:10px}
+.crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.crew button{padding:6px 2px;text-align:center;font-size:13px;line-height:1.25;overflow:hidden}
+.crew canvas{width:36px;height:52px;margin:0 auto 4px}
+.pips{display:flex;justify-content:center;gap:2px;margin-top:4px}.pips i{width:6px;height:8px;background:#454c68}.pips i.on{background:var(--teal)}.pips.low i.on{background:var(--coral)}
+.bar{height:12px;background:var(--btn);border:2px solid var(--line);margin-top:6px}.bar span{display:block;height:100%;background:var(--amber)}
+.who{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;margin-top:10px}.who canvas{width:36px;height:52px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}td+td{text-align:right;padding-left:8px;white-space:nowrap}
+details summary{cursor:pointer;padding:6px 0;color:var(--teal)}ul{padding-left:18px;margin:6px 0}li{margin-bottom:4px}
+select,input,textarea{width:100%}textarea{min-height:64px;resize:vertical;font-size:15px}
+label{display:block;margin-top:8px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav button{text-align:center}
+.seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1;text-align:center;padding:8px 2px;font-size:14px;line-height:1.25;min-width:0}
+.h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.q{flex:none;width:30px;height:30px;padding:0;border-radius:50%;text-align:center;font:700 15px/1 'Atkinson Hyperlegible',sans-serif;color:var(--teal);display:inline-flex;align-items:center;justify-content:center}
+.q[aria-expanded=true]{border-color:var(--teal)}
+.tip{border-left:3px solid var(--teal);background:#16263a;padding:8px 10px;margin-top:8px;font-size:14px;color:#d3dbe8}
+.mood{font-size:11px}.m-warm{color:var(--teal)}.m-steady{color:var(--dim)}.m-cool{color:var(--amber)}.m-cold{color:var(--coral)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);padding:0 6px;color:var(--dim)}
+.lab{margin-top:14px;font-weight:700}
+.ent p{margin:5px 0}
+</style></head><body><main id="app"></main>
+<script src="content.js"></script><script src="engine.js"></script><script src="sprites.js"></script>
+<script>
+'use strict';
+const S=window.Shipmates,C=window.ShipContent,app=document.getElementById('app'),KEY='shipmates-v2',BEST='shipmates-v2-best';
+const TIPS={
+ goal:'Work out what really drives each crewmate. You name it at the end and score a point for each one you get right. Keeping them fed and trusting you matters too: a crew that collapses or turns on you is hard to read, and in endless mode it ends your run.',
+ claims:'Everyone tells you what drives them. Sometimes it is true; usually it is not. In front of you, people act out what they claim, mixed with what they actually want.',
+ watch:'At night people do what they really want, because they think nobody is looking. You can watch one person a night (two when the crew is six or more). Watch the same person two nights running and they notice: they put on a show for you, and trust you a little less.',
+ strength:'Strength runs from 0 to 6. Tired people cannot keep up an act, so the weaker someone is, the more their real drive shows, in public too. At 0 they are laid up and do nothing until they recover.',
+ rations:'Full rations cost one store per person and may restore strength. Half rations cost half, and may cost strength and goodwill. Hunger makes people drop the act.',
+ duty:'One job a day. A specialist (★) does it better. Whoever you pick gets tired, and how they go about it, and how the others react to your pick, says something about them. Leaving it undone costs stores.',
+ mood:'Mood is how someone seems to feel about you. It is what they let you see, which is not always what they feel. Real trust is hidden. People who stop trusting you start looking after themselves.',
+ reacts:'How people visibly take your decisions. Reactions are partly performed: people react the way their claimed drive would, mixed with how they really feel.',
+ mode:'Voyage: a fixed trip, then you name everyone. Endless: you dock every 10 days. At each port one crewmate leaves and you name their drive before they go, then a stranger replaces them. Supplies shrink with every port. The run ends when nobody can stand, or most of the crew stops trusting you.',
+ level:'How many different drives are in play. More drives means more people who look alike from a distance.',
+ depth:'Two drives: everyone has a main drive and a quieter second one. The second slips out when they think nobody is looking, and when they are worn down. Voyages run 30 days. You score a point for each drive you name.',
+ crew:'More people to read. From six crew up you can watch two people a night. With more crew than drives, two people can share a drive, and that's rarer the more people share it.',
+ port:'Whoever trusts you least leaves if they have had enough of you; otherwise whoever has served longest. Name their drive before they go. Then a stranger boards, the crew gets shore leave, and you resupply.',
+ notes:'Your reads can change any time. They are saved to the logbook each day, so you can look back at how your thinking moved.'
+};
+const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker"};
+const GAIN={'-1':'Botched.','0':'Passable.','1':'Done well.','2':'Done very well.','3':'Superb work.'};
+
+let cfg={mode:'voyage',level:1,depth:1,n:4};
+let g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
+const tips=new Set();
+const fresh=()=>({c:null,duty:null,watch:[],half:false});
+sel=fresh();
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'±0';
+const byId=id=>S.byId(g,id);
+const nm=id=>{const c=id>=0?byId(id):null;return c?c.name:'';};
+const gu=id=>guesses[id]||(guesses[id]=['','']);
+const code=()=>g.seed+'-'+S.cfgCode(g.cfg);
+const newSeed=()=>Math.random().toString(36).slice(2,7).replace(/[^a-z0-9]/g,'a');
+const q=k=>`<button class="q" data-act="tip" data-k="${k}" aria-expanded="${tips.has(k)}" aria-label="Explain">?</button>`;
+const tb=k=>tips.has(k)?`<div class="tip">${TIPS[k]}</div>`:'';
+const mood=c=>c.shown>=7.5?'warm':c.shown>=5?'steady':c.shown>=3?'cool':'cold';
+const dn=(k,c)=>C.DRIVES[k].name+(k==='kin'?': '+nm(c.partner):k==='grudge'?': '+nm(c.target):'');
+
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}},
+  set(){try{localStorage.setItem(KEY,JSON.stringify({seed:g.seed,cfg:g.cfg,hist,guesses,revealed}));}catch(e){}},
+  best(){try{return JSON.parse(localStorage.getItem(BEST))||{};}catch(e){return {};}},
+  setBest(b){try{localStorage.setItem(BEST,JSON.stringify(b));}catch(e){}}};
+
+function begin(seed,c,h,gs,rv){
+  g=S.setup(seed,c);hist=[];guesses={};
+  (h||[]).forEach(e=>{if(g.over)return;
+    if(e.p){if(g.portDue){S.doPort(g,e.p);hist.push(e);}}
+    else if(e.d&&!g.portDue){S.playDay(g,{c:e.d[0],duty:e.d[1],watch:e.d[2],half:e.d[3]});hist.push(e);}});
+  if(gs&&typeof gs==='object')for(const k in gs)if(Array.isArray(gs[k]))guesses[k]=gs[k].slice(0,2).map(String);
+  revealed=!!rv&&g.over;sel=fresh();const last=hist.filter(e=>e.d).pop();if(last)sel.half=!!last.d[3];
+  err='';note='';rep=null;portRec=null;
+  view=revealed?'reveal':g.over?'call':g.portDue?'port':'day';
+  store.set();render(true);
+}
+function snap(){const o={};for(const k in guesses){const v=guesses[k];if(v[0]||v[1])o[k]=v.slice();}return o;}
+
+// ---------- shared bits ----------
+const portrait=(c,tired)=>`<canvas width="18" height="26" data-c="${c.id}" data-t="${(tired!==undefined?tired:c.str<=2)?1:0}" aria-hidden="true"></canvas>`;
+const pips=c=>`<div class="pips ${c.str<=2?'low':''}" role="img" aria-label="Strength ${c.str} of ${S.MAXSTR}">${Array.from({length:S.MAXSTR},(_,i)=>`<i class="${i<c.str?'on':''}"></i>`).join('')}</div>`;
+function header(){
+  const n=g.crew.length,endless=g.cfg.mode==='endless',total=S.daysFor(g.cfg);
+  const left=endless?S.PORT_EVERY-((g.day-1)%S.PORT_EVERY):total-g.day+1,need=left*n;
+  return `<div class="row between"><h2>${esc(g.ship)}</h2><span class="px amber">Day ${g.day}${endless?'':'/'+total}</span></div>
+  <div class="h"><span class="small dim">${endless?'Endless · next port in '+left+' day'+(left>1?'s':''):'Bound for '+esc(g.planet)} · ${esc(code())}</span>${q('goal')}</div>${tb('goal')}
+  <div class="row between" style="margin-top:8px"><span>Stores <b class="amber">${g.stores}</b></span><span class="small dim">full rations ${endless?'to port':'to arrival'}: ${need}</span></div>
+  <div class="bar"><span style="width:${Math.min(100,g.stores/Math.max(1,need)*100)}%"></span></div>`;
+}
+const navBar=(extra)=>`<nav><button data-act="notes">Crew notes</button><button data-act="drives">Drives</button><button data-act="log">Logbook</button>${extra||'<button data-act="home">Menu</button>'}</nav>`;
+
+function cost(ch,cur){
+  const f=ch[1],a=[],sc=v=>S.scaleS(g,v);
+  if(f.s)a.push('stores '+signed(sc(f.s)));
+  if(f.all)a.push('everyone '+signed(f.all)+' strength');
+  if(f.sub)a.push(nm(cur.s)+' '+signed(f.sub)+' strength');
+  if(f.obj)a.push(nm(cur.o)+' '+signed(f.obj)+' strength');
+  if(f.risk)a.push(Math.round(f.risk[0]*100)+'% chance of stores '+signed(sc(f.risk[1]))+(f.risk[4]?', otherwise '+signed(sc(f.risk[4])):''));
+  if(f.vote)a.push('they pick: everyone −1 strength, or stores '+signed(sc(-4)));
+  if(f.lots)a.push('someone at random −1 strength');
+  if(f.vol)a.push('a volunteer −1 strength, or stores '+signed(sc(-3))+' if nobody steps up');
+  if(f.favor)a.push('stores −1');
+  if(f.ask)a.push('they might tell you the truth, if they trust you');
+  if(f.wager)a.push('someone wins a ration; someone loses one');
+  return a.join(' · ')||'no direct cost';
+}
+
+// ---------- views ----------
+function startView(){
+  const sv=store.get(),D=S.drivesFor(cfg.level);
+  const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l,dis])=>`<button data-act="cfg" data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k])===String(v)}" ${dis?'disabled':''}>${l}</button>`).join('')}</div>`;
+  const hard=cfg.level===3&&cfg.depth===2&&cfg.n>=7;
+  return `<h1>Shipmates</h1><p>Strangers, a shrinking pantry, and the question of who they really are.</p>
+  <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  <div class="panel"><p>Each crewmate is secretly driven by one thing. They'll tell you what it is. Usually they're lying.</p>
+  <p>Make the hard calls, assign the daily duty, and watch someone each night, when they do what they actually want.</p>
+  <div class="h"><p style="margin:0">At the end, name what drives each of them.</p>${q('goal')}</div>${tb('goal')}</div>
+  <div class="panel"><h3>Settings</h3>
+  <div class="h lab"><span>Mode</span>${q('mode')}</div>${tb('mode')}${seg('mode',[['voyage','Voyage'],['endless','Endless']])}
+  <div class="h lab"><span>Drives</span>${q('level')}</div>${tb('level')}${seg('level',[[1,'Level 1<br>6 drives'],[2,'Level 2<br>9 drives'],[3,'Level 3<br>12 drives']])}
+  <div class="h lab"><span>Persona depth</span>${q('depth')}</div>${tb('depth')}${seg('depth',[[1,'One drive'],[2,'Two drives']])}
+  <div class="h lab"><span>Crew</span>${q('crew')}</div>${tb('crew')}${seg('n',[4,5,6,7,8].map(v=>[v,v,false]))}
+  ${hard?'<p class="small coral">Brutal: at these settings even a perfect observer reads under half the crew.</p>':''}
+  <details><summary>The ${D.length} drives in play</summary>${drivesList(D)}</details></div>
+  <div class="panel"><label for="seed" class="small dim" style="margin-top:0">Voyage code (blank for a new one)</label><input id="seed" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="random">
+  <button class="go" data-act="start">Come aboard</button>
+  ${sv&&sv.seed&&!sv.revealed?`<button class="go alt" data-act="resume">Resume ${esc(String(sv.seed).replace(/[^a-z0-9]/g,''))}-${esc(S.cfgCode(S.cfgOf(sv.cfg)))}</button>`:''}</div>`;
+}
+function drivesList(D){
+  return `<ul>${D.map(k=>`<li><b class="amber">${C.DRIVES[k].name}</b>: ${C.DRIVES[k].short}${C.DRIVES[k].prof?'':' <span class="tag">never admitted</span>'}</li>`).join('')}</ul>`;
+}
+function drivesView(){
+  const D=S.drivesFor(g.cfg.level);
+  return `<h2>The drives</h2><p class="small dim">Level ${g.cfg.level}: ${D.length} drives in play. No two crewmates share a main drive${g.cfg.depth===2?'. A second drive can match someone else\'s main one':''}. Nobody ever claims a drive marked “never admitted”.</p>
+  <div class="panel">${drivesList(D)}</div>
+  <div class="panel"><h3>How to read people</h3><ul class="small">
+  <li>Claims ${q('claims')}${tb('claims')}</li><li>Watching ${q('watch')}${tb('watch')}</li><li>Strength and strain ${q('strength')}${tb('strength')}</li><li>Mood and trust ${q('mood')}${tb('mood')}</li>${g.cfg.depth===2?`<li>Second drives ${q('depth')}${tb('depth')}</li>`:''}</ul></div>
+  <button class="go" data-act="back">Back</button>`;
+}
+
+function dayView(){
+  const cur=S.today(g),ev=cur.ev,W=S.watchesFor(g.crew.length),fill=t=>t.replace(/\{s\}/g,nm(cur.s)).replace(/\{o\}/g,nm(cur.o));
+  const duty=cur.duty,spec=g.crew.find(c=>c.role.id===duty.role);
+  const need=sel.c===null?'Choose a response first':sel.duty===null?"Decide today's duty":'';
+  const watchTxt=sel.watch.length?sel.watch.map(id=>{const c=byId(id);return g.lastWatch.includes(id)?`<span class="coral">${esc(c.name)} caught you watching last night and will put on a show.</span>`:`${esc(c.name)} says: “${C.DRIVES[c.claim].claim}”`;}).join('<br>'):'Tap someone, or watch nobody.';
+  return `${header()}
+  <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  <div class="panel"><h3 class="amber">${esc(ev.title)}</h3><p>${esc(fill(ev.text))}</p>
+  <div class="stack">${ev.ch.map((ch,i)=>`<button data-act="choice" data-i="${i}" aria-pressed="${sel.c===i}"><b>${esc(fill(ch[0]))}</b><br><span class="small dim">${esc(cost(ch,cur))}</span></button>`).join('')}</div></div>
+  <div class="panel"><div class="h"><h3>Duty: ${esc(duty.name)}</h3>${q('duty')}</div>${tb('duty')}
+  <p class="small dim" style="margin-bottom:0">${spec?`Specialist: ${esc(spec.name)} ★`:"Nobody's specialty."}</p>
+  <div class="stack two">${g.crew.map(c=>`<button data-act="duty" data-i="${c.id}" aria-pressed="${sel.duty===c.id}" ${c.str<=0?'disabled':''}><b>${esc(c.name)}${c.role.id===duty.role?' ★':''}</b><br><span class="dim" style="font-size:12px">${c.str<=0?'laid up':'strength '+c.str+' · done '+c.duties}</span></button>`).join('')}
+  <button data-act="duty" data-i="-1" aria-pressed="${sel.duty===-1}"><b>Leave it</b><br><span class="dim" style="font-size:12px">stores ${signed(S.scaleS(g,-1))}</span></button></div></div>
+  <div class="panel"><div class="h"><h3>Watch tonight</h3>${q('watch')}</div>${tb('watch')}
+  <p class="small dim" style="margin-bottom:0">${W>1?'Pick up to two.':'Pick one.'}</p>
+  <div class="crew">${g.crew.map(c=>`<button data-act="watch" data-i="${c.id}" aria-pressed="${sel.watch.includes(c.id)}" ${c.str<=0?'disabled':''}>${portrait(c)}<b>${esc(c.name)}</b><br><span class="dim" style="font-size:11px">${c.role.name.replace(' officer','')}</span>${pips(c)}<div class="mood m-${mood(c)}">${c.str<=0?'laid up':mood(c)}</div>${g.lastWatch.includes(c.id)?'<div class="coral" style="font-size:11px">will notice</div>':''}</button>`).join('')}</div>
+  <div class="h"><p class="small dim">${watchTxt}</p></div>
+  <div class="row small dim">Claims ${q('claims')} Strength ${q('strength')} Mood ${q('mood')}</div>${tb('claims')}${tb('strength')}${tb('mood')}</div>
+  <div class="panel"><div class="h"><h3>Rations</h3>${q('rations')}</div>${tb('rations')}<div class="seg">
+  <button data-act="ration" data-v="0" aria-pressed="${!sel.half}">Full · ${g.crew.length}</button><button data-act="ration" data-v="1" aria-pressed="${sel.half}">Half · ${Math.ceil(g.crew.length/2)}</button></div></div>
+  <div class="panel"><label for="note" style="margin-top:0"><b>Captain's log</b> <span class="small dim">(optional, saved to the logbook)</span></label>
+  <textarea id="note" maxlength="400" placeholder="What are you thinking today?">${esc(note)}</textarea></div>
+  <button class="go" data-act="end" ${need?'disabled':''}>${need||(sel.watch.length?'End the day':'End the day, watching nobody')}</button>
+  ${navBar()}`;
+}
+
+function reportView(){
+  const c=id=>byId(id),line=(id,t,extra)=>`<div class="who">${portrait(c(id))}<div><b>${esc(c(id).name)}</b> ${esc(t)}${extra||''}</div></div>`;
+  const nights=rep.night.length?rep.night.map(n=>n.text===null?`<p class="dim">${esc(c(n.id).name)} was laid up and did nothing.</p>`:
+    line(n.id,n.text,`<div class="small dim">Weakest at the time: ${n.weak.length===g.crew.length-1?'nobody stood out':n.weak.map(nm).map(esc).join(', ')}.</div>${n.noticed?'<div class="small coral">They knew you were there.</div>':''}`)).join(''):'<p class="dim">You slept. Whatever happened, happened.</p>';
+  const d=rep.duty,dutyTxt=d.none?`<p class="dim">Left undone. Stores ${signed(rep.dutyStores)}.</p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`);
+  const btn=g.over?'Make your call':g.portDue?'Dock at port':'Next day';
+  return `<h2>Day ${rep.day}: ${esc(rep.title)}</h2><p class="small dim">${esc(rep.text)}</p><p class="amber">${esc(rep.choice)}</p><p>${esc(rep.outcome)}</p>
+  <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much.</p>'}</div>
+  <div class="panel"><h3>In front of you</h3>${rep.pub.map(p=>line(p.id,p.text,p.quip?`<div class="small dim">“${esc(p.quip)}”</div>`:'')).join('')||'<p class="dim">Everyone is laid up.</p>'}</div>
+  <div class="panel"><h3>Duty: ${esc(d.name)}</h3>${dutyTxt}</div>
+  <div class="panel"><h3 class="teal">After lights out</h3>${nights}</div>
+  <div class="panel"><h3>Morning count</h3><table>
+  <tr><td>Stores yesterday</td><td>${rep.start}</td></tr><tr><td>Your decision</td><td>${signed(rep.evStores)}</td></tr><tr><td>Duty</td><td>${signed(rep.dutyStores)}</td></tr>
+  <tr><td>Rations (${rep.half?'half':'full'})</td><td>${signed(rep.rations)}</td></tr>
+  <tr><td><b>Changed overnight</b></td><td><b class="${rep.nightStores<0?'coral':rep.nightStores>0?'teal':''}">${signed(rep.nightStores)}</b></td></tr><tr><td>Stores now</td><td>${rep.end}</td></tr></table>
+  <p class="small">${g.crew.filter(m=>rep.delta[m.id]!==undefined).map(m=>`${esc(m.name)} ${signed(rep.delta[m.id])}`).join(' · ')} <span class="dim">(strength)</span></p>
+  ${rep.lines.map(l=>`<p class="coral">${esc(l)}</p>`).join('')}</div>
+  <button class="go" data-act="next">${btn}</button>${navBar(' ')}`;
+}
+
+function guessSel(c){
+  const D=S.drivesFor(g.cfg.level),gs=gu(c.id),opt=v=>`<option value="">Not sure yet</option>${D.map(k=>`<option value="${k}" ${v===k?'selected':''}>${C.DRIVES[k].name}</option>`).join('')}`;
+  return `<label class="small dim" for="g${c.id}a">${g.cfg.depth===2?'Main drive':'Your read on '+esc(c.name)}</label><select id="g${c.id}a" data-g="${c.id}" data-k="0">${opt(gs[0])}</select>`+
+    (g.cfg.depth===2?`<label class="small dim" for="g${c.id}b">Second drive</label><select id="g${c.id}b" data-g="${c.id}" data-k="1">${opt(gs[1])}</select>`:'');
+}
+function historyOf(c){
+  const li=(arr,f)=>arr.slice().reverse().map(f).join('')||'<li class="dim">Nothing yet.</li>';
+  return `<details><summary>Seen at night (${c.seen.length})</summary><ul class="small">${li(c.seen,e=>`<li><span class="dim">Day ${e.day}:</span> ${esc(e.text)}${e.noticed?' <span class="coral">(knew)</span>':''}</li>`)}</ul></details>
+  <details><summary>Seen in the open (${c.pub.length})</summary><ul class="small">${li(c.pub,e=>`<li><span class="dim">Day ${e.day}, ${esc(e.title)}:</span> ${esc(e.text)}</li>`)}</ul></details>
+  <details><summary>On duty (${c.dutyLog.length})</summary><ul class="small">${li(c.dutyLog,e=>`<li><span class="dim">Day ${e.day}, ${esc(e.name)}:</span> ${esc(e.text)} ${GAIN[e.gain]}</li>`)}</ul></details>
+  <details><summary>Reactions to you (${c.reacts.length})</summary><ul class="small">${li(c.reacts,e=>`<li><span class="dim">Day ${e.day}:</span> ${esc(e.t)}</li>`)}</ul></details>`;
+}
+function notesView(call){
+  const aboard=g.crew;
+  return `<h2>${call?(g.end==='mutiny'?'The crew takes the ship':g.end==='drift'?'Adrift':'Before they disembark'):'Crew notes'}</h2>
+  <p class="small dim">${call?(g.end==='mutiny'?'Most of the crew has stopped trusting you. Before they put you off at the station, name what drove each of them.':g.end==='drift'?'Nobody can stand. Before the rescue beacon is answered, name what drove each of them.':'Name what drove each of them.'):'Reads can change any time.'} No two share a main drive.</p>
+  <div class="h"><span class="small dim">Your reads are saved to the logbook daily.</span>${q('notes')}</div>${tb('notes')}
+  ${aboard.map(c=>`<div class="panel"><div class="who" style="margin-top:0">${portrait(c)}<div><b>${esc(c.name)}</b> <span class="dim">${c.role.name}</span>
+  <div class="small">${esc(c.quirk)}</div><div class="small amber">Says: “${C.DRIVES[c.claim].claim}”</div>
+  <div class="small dim">Strength ${c.str}/6 · mood <span class="m-${mood(c)}">${mood(c)}</span> · duties ${c.duties}${g.cfg.mode==='endless'?' · aboard since day '+c.joined:''}</div>
+  ${c.said.map(s=>`<div class="small">Told you on day ${s.day}: “${esc(s.text)}”</div>`).join('')}</div></div>${historyOf(c)}${guessSel(c)}</div>`).join('')}
+  ${g.gone.length?`<div class="panel"><h3>Gone ashore</h3><ul class="small">${g.gone.map(c=>`<li>${esc(c.name)}: ${dn(c.drive,c)}${c.secret?' / '+C.DRIVES[c.secret].name:''} <span class="${(c.guess||[])[0]===c.drive?'teal':'coral'}">(you said ${c.guess&&c.guess[0]?C.DRIVES[c.guess[0]].name:'nothing'})</span></li>`).join('')}</ul></div>`:''}
+  ${err?`<p class="coral" role="alert">${esc(err)}</p>`:''}
+  <button class="go" data-act="${call?'reveal':'back'}">${call?'Reveal the truth':'Back'}</button>${call?'':''}`;
+}
+
+function portView(){
+  const info=S.portInfo(g),c=byId(info.leave);
+  if(info.mutiny)return `<h2>Day ${g.day-1}: ${esc(info.station)}</h2><canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  <div class="panel"><h3 class="coral">Mutiny</h3><p>Before you've tied up, the crew is waiting at the airlock. Most of them have had enough of you. They're taking the ship.</p></div>
+  <button class="go" data-act="mutiny">Make your final calls</button>`;
+  return `<h2>Day ${g.day-1}: ${esc(info.station)}</h2><canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  <div class="panel"><div class="h"><h3>Someone is leaving</h3>${q('port')}</div>${tb('port')}
+  <div class="who">${portrait(c)}<div><b>${esc(c.name)}</b> <span class="dim">${c.role.name}</span><div class="small ${info.reason==='quit'?'coral':''}">${info.reason==='quit'?"They've had enough of you.":'Their contract is up.'}</div>
+  <div class="small amber">Says: “${C.DRIVES[c.claim].claim}”</div></div></div>${historyOf(c)}${guessSel(c)}
+  ${err?`<p class="coral" role="alert">${esc(err)}</p>`:''}</div>
+  <button class="go" data-act="depart">Say goodbye</button>${navBar(' ')}`;
+}
+function portDoneView(){
+  const r=portRec,c=byId(r.gone),n=byId(r.newcomer);
+  return `<h2>${esc(r.station)}</h2><canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  ${revealCard(c,true)}
+  <div class="panel"><h3>A stranger comes aboard</h3><div class="who">${portrait(n)}<div><b>${esc(n.name)}</b> <span class="dim">${n.role.name}</span><div class="small">${esc(n.quirk)}</div><div class="small amber">Says: “${C.DRIVES[n.claim].claim}”</div></div></div></div>
+  <div class="panel"><p>Resupply: <b class="amber">+${r.res}</b> stores. Shore leave: everyone +1 strength.</p><p class="small dim">Supplies shrink at every port, and the voyage gets rougher.</p></div>
+  <button class="go" data-act="castoff">Cast off</button>`;
+}
+
+function revealCard(c,brief){
+  const t=S.tells(c),gs=c.guess||gu(c.id),ok0=gs[0]===c.drive,ok1=c.secret?gs[1]===c.secret:null;
+  const gap=c.shown-c.trust>=2.5?' They smiled more than they meant.':c.trust-c.shown>=2.5?' They liked you more than they let on.':'';
+  const li=o=>`<li><span class="dim">Day ${o.day}, ${o.kind==='night'?'at night':o.kind==='duty'?'on duty':esc(o.title)}:</span> ${esc(c.name)} ${esc(o.text)}</li>`;
+  const grp={};c.night.forEach(e=>{(grp[e.k]=grp[e.k]||[]).push(e);});
+  const rows=Object.keys(grp).sort((a,b)=>grp[b].length-grp[a].length).map(k=>{const to={};grp[k].forEach(e=>{if(e.to!==undefined)to[e.to]=(to[e.to]||0)+1;});
+    const who=Object.keys(to).sort((a,b)=>to[b]-to[a]).map(i=>esc(nm(+i))+' '+to[i]).join(', ');
+    return `<tr><td>${ACTS[k]||k}${who?`<div class="small dim">${who}</div>`:''}</td><td>${grp[k].length} <span class="small dim">(saw ${grp[k].filter(e=>e.seen).length})</span></td></tr>`;}).join('');
+  return `<div class="panel"><div class="who" style="margin-top:0">${portrait(c,false)}<div><b>${esc(c.name)}</b> <span class="dim">${c.role.name}</span>
+  <div class="px amber" style="font-size:19px">${esc(dn(c.drive,c))}</div>
+  ${c.secret?`<div class="small">Second drive: <b class="amber">${esc(dn(c.secret,c))}</b></div>`:''}
+  <div class="small">${c.claim===c.drive?'Told you the truth about it.':'Claimed: '+C.DRIVES[c.claim].name+'.'}</div>
+  <div class="small ${ok0?'teal':'coral'}">${gs[0]?(ok0?'You read it.':'You guessed '+C.DRIVES[gs[0]].name+'.'):'You made no guess.'}${c.secret&&gs[1]?(ok1?' <span class="teal">Second drive: right.</span>':' Second: you guessed '+C.DRIVES[gs[1]].name+'.'):''}</div>
+  <div class="small">Real trust in you ${Math.round(c.trust)}/10 · showed you ${Math.round(c.shown)}/10.${gap}</div></div></div>
+  ${t.prim.length?`<p class="small teal" style="margin-bottom:0">What gave them away</p><ul class="small">${t.prim.map(x=>li(x.o)).join('')}</ul>`:''}
+  ${t.sec.length?`<p class="small teal" style="margin-bottom:0">Where the second drive slipped out</p><ul class="small">${t.sec.map(x=>li(x.o)).join('')}</ul>`:''}
+  ${brief?'':`<details><summary>All their nights</summary><table>${rows||'<tr><td>Laid up throughout.</td></tr>'}</table></details>`}</div>`;
+}
+function score(){let ok=0,tot=0;const add=(c,gs)=>{tot+=g.cfg.depth===2?2:1;if(gs[0]===c.drive)ok++;if(g.cfg.depth===2&&gs[1]===c.secret)ok++;};
+  g.gone.forEach(c=>add(c,c.guess||[]));g.crew.forEach(c=>add(c,gu(c.id)));return {ok,tot};}
+function revealView(){
+  const sc=score(),endless=g.cfg.mode==='endless',best=store.best()[S.cfgCode(g.cfg)];
+  const up=g.crew.filter(c=>c.str>0).length,frac=sc.ok/Math.max(1,sc.tot);
+  const verdict=frac>=.99?'You knew exactly who you sailed with.':frac>=.7?'You read most of the room.':frac>=.45?'Some of them made sense to you.':frac>0?'You mostly sailed with strangers.':'You sailed with strangers.';
+  return `<h2>${endless?(g.end==='mutiny'?'Mutiny':'Adrift'):esc(g.planet)}</h2>
+  <p class="px amber" style="font-size:20px">${sc.ok} of ${sc.tot} read correctly</p><p>${verdict}</p>
+  <p class="small dim">${endless?`You lasted ${g.day} days and ${g.port} port${g.port===1?'':'s'}.${best?' Best at these settings: '+best.days+' days, '+best.ok+'/'+best.tot+' reads.':''}`:`${up} of ${g.crew.length} walked off the ship. ${g.stores} stores left.`} Voyage ${esc(code())}.</p>
+  <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  ${g.crew.map(c=>revealCard(c)).join('')}
+  ${g.gone.length?`<details class="panel"><summary>Earlier crew (${g.gone.length})</summary>${g.gone.map(c=>revealCard(c)).join('')}</details>`:''}
+  <button class="go" data-act="new">New crew</button>
+  <nav><button data-act="replay">Replay ${esc(code())}</button><button data-act="log">Logbook</button></nav><nav><button data-act="home">Settings</button></nav>
+  <p class="small dim">A replay keeps the same crew and drives. Different choices change what happens.</p>`;
+}
+
+function logView(){
+  const ents=[];let ri=0,pi=0,prev={};
+  hist.forEach(e=>{
+    if(e.d){const r=g.reports[ri++];if(!r)return;ents.push({t:'d',e,r,prev});}
+    else if(e.p){const p=g.ports[pi++];if(p)ents.push({t:'p',p});}
+    if(e.gs)prev=e.gs;
+  });
+  const reads=(gs,pv)=>{const ch=[];for(const id in gs){const a=gs[id],b=pv[id]||['',''];const c=byId(+id);if(!c)continue;
+      if(a[0]!==b[0])ch.push(`${esc(c.name)}: ${b[0]?C.DRIVES[b[0]].name+' → ':''}${a[0]?C.DRIVES[a[0]].name:'unsure'}`);
+      if(a[1]!==b[1]&&g.cfg.depth===2)ch.push(`${esc(c.name)} (second): ${b[1]?C.DRIVES[b[1]].name+' → ':''}${a[1]?C.DRIVES[a[1]].name:'unsure'}`);}
+    return ch;};
+  const body=ents.slice().reverse().map(x=>{
+    if(x.t==='p'){const p=x.p,c=p.gone!==undefined?byId(p.gone):null,n=p.newcomer!==undefined?byId(p.newcomer):null;
+      return `<div class="panel ent"><div class="row between"><h3>Port: ${esc(p.station)}</h3><span class="small dim">Day ${p.day}</span></div>
+      ${p.mutiny?'<p class="coral">Mutiny. The crew took the ship.</p>':`<p>${esc(c.name)} left (${p.reason==='quit'?'had enough of you':'contract up'}). You named: ${p.guess[0]?C.DRIVES[p.guess[0]].name:'nothing'} <span class="${p.guess[0]===c.drive?'teal':'coral'}">${p.guess[0]===c.drive?'✓':'✗ ('+C.DRIVES[c.drive].name+')'}</span></p><p>${esc(n.name)} came aboard. Stores +${p.res}.</p>`}</div>`;}
+    const r=x.r,e=x.e,d=r.duty,ch=reads(e.gs||{},x.prev);
+    const nights=r.night.map(n=>n.text===null?esc(nm(n.id))+' was laid up':esc(nm(n.id))+' '+esc(n.text)+(n.noticed?' (knew)':'')).join(' ');
+    return `<div class="panel ent"><div class="row between"><h3>Day ${r.day}</h3><span class="small dim">${esc(r.title)}</span></div>
+    <p class="small dim">${esc(r.text)}</p>
+    <p><span class="amber">You:</span> ${esc(r.choice)}. <span class="dim">${esc(r.outcome)}</span></p>
+    <p class="small"><b>Duty</b> (${esc(d.name)}): ${d.none?'left undone':esc(nm(d.id))+' '+esc(d.text)+' '+GAIN[d.gain]}</p>
+    <p class="small"><b>Night:</b> ${nights||'you watched nobody'}</p>
+    ${r.reacts.length?`<p class="small"><b>Reactions:</b> ${r.reacts.map(x=>esc(nm(x.id))+' '+esc(x.t)).join(' ')}</p>`:''}
+    <p class="small dim">Rations ${r.half?'half':'full'} · stores ${r.start} → ${r.end}${r.lines.length?' · '+r.lines.map(esc).join(' '):''}</p>
+    ${e.n?`<p class="small"><span class="teal">Your note:</span> ${esc(e.n)}</p>`:''}
+    ${ch.length?`<p class="small"><span class="teal">Your reads:</span> ${ch.join('; ')}</p>`:''}
+    <details><summary>Everyone in the open</summary><ul class="small">${r.pub.map(p=>`<li>${esc(nm(p.id))} ${esc(p.text)}</li>`).join('')}</ul></details></div>`;}).join('');
+  return `<h2>Logbook</h2><p class="small dim">Newest first. Your reads are recorded when you end each day.</p>
+  ${body||'<div class="panel"><p class="dim">Nothing yet. End your first day.</p></div>'}
+  <button class="go" data-act="back">Back</button>`;
+}
+
+function render(top){
+  const V={start:startView,day:dayView,report:reportView,notes:()=>notesView(false),call:()=>notesView(true),reveal:revealView,port:portView,portdone:portDoneView,drives:drivesView,log:logView};
+  app.innerHTML=(V[view]||startView)();paint();if(top)window.scrollTo(0,0);
+}
+
+// ---------- pixels ----------
+let frame=0;const demo=S.setup('demo',{n:4});
+function paint(){
+  if(!window.Sprites)return;
+  app.querySelectorAll('canvas[data-c]').forEach(cv=>{const c=byId(+cv.dataset.c);if(!c)return;const x=cv.getContext('2d');x.clearRect(0,0,18,26);x.drawImage(Sprites.sprite(c,0,cv.dataset.t==='1'),0,0);});
+  scene();
+}
+function scene(){
+  const cv=document.getElementById('scene');if(!cv)return;const x=cv.getContext('2d'),game=view==='start'?demo:g,crew=game.crew;
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h);};
+  R(0,0,180,84,'#2a3048');for(let i=0;i<180;i+=30){R(i,0,1,66,'#222840');R(i+2,3,1,1,'#4a5478');}
+  R(8,8,164,34,'#4a5478');R(10,10,160,30,'#07081a');
+  const r=S.rng('stars'+game.seed),atPort=view==='port'||view==='portdone';
+  for(let i=0;i<46;i++){const sp=atPort?0:.15+r()*.6,sx=(r()*160+160-(frame*sp)%160)%160,sy=r()*30;R(10+Math.floor(sx),10+Math.floor(sy),sp>.55?2:1,1,sp>.5?'#fff6d8':'#7f88b8');}
+  if(atPort){R(60,14,60,22,'#59617f');R(64,18,52,14,'#3b4260');for(let i=0;i<5;i++)R(68+i*10,22,6,4,(frame>>3)%5===i?'#f2b24c':'#8f98bd');R(88,10,4,4,'#59617f');R(30,24,30,3,'#59617f');R(120,24,30,3,'#59617f');}
+  else{const total=game.cfg.mode==='endless'?S.PORT_EVERY:S.daysFor(game.cfg),near=view==='reveal'?1:((game.day-1)%total)/total,rad=Math.round(3+near*11),hue=['#c9785a','#5f9fb5','#8fb06a','#b48ac4'][Math.floor(r()*4)];
+    for(let dy=-rad;dy<=rad;dy++){const w=Math.floor(Math.sqrt(rad*rad-dy*dy)),yy=25+dy;if(yy>=10&&yy<40){R(142-w,yy,w*2,1,hue);R(142+Math.floor(w*.3),yy,Math.ceil(w*.7),1,'rgba(0,0,0,.35)');}}}
+  for(const i of [50,90,130])R(i,10,2,30,'#4a5478');
+  R(0,66,180,18,'#3b3a4e');R(0,66,180,2,'#5b5a74');for(let i=6;i<180;i+=22)R(i,74,10,1,'#2c2b3c');
+  const sp=Math.min(42,158/Math.max(1,crew.length-1)),x0=Math.round((180-(sp*(crew.length-1)+18))/2);
+  crew.forEach((c,i)=>{const px=Math.round(x0+i*sp),down=c.str<=0&&view!=='start',pose=Math.floor((frame+i*13)/24)%2;
+    if(view==='day'&&sel.watch.includes(c.id)){R(px+5,35,8,2,'#f2b24c');R(px+7,37,4,2,'#f2b24c');R(px+8,39,2,2,'#f2b24c');}
+    if(view==='day'&&sel.duty===c.id)R(px-1,70,20,2,'#5cc8b4');
+    if(down){R(px-4,60,26,10,'#15111c');R(px-3,61,24,8,'#6a5f80');x.drawImage(Sprites.sprite(c,0,true),0,0,18,11,px-3,52,18,11);}
+    else x.drawImage(Sprites.sprite(c,pose,c.str<=2&&view!=='start'),px,43);});
+  Sprites.cat(x,166-Math.abs((frame/4)%60-30)|0,74,frame);
+}
+const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!still)setInterval(()=>{frame++;scene();},80);
+
+// ---------- input ----------
+function validate(list){
+  const need2=g.cfg.depth===2;
+  if(list.some(c=>!gu(c.id)[0]||(need2&&!gu(c.id)[1])))return need2?'Name both drives for everyone first.':list.length>1?'Make a read for everyone first.':'Make a read first.';
+  if(list.length>1&&new Set(list.map(c=>gu(c.id)[0])).size<list.length)return 'No two crewmates share a main drive. Two of your reads match.';
+  if(need2&&list.some(c=>gu(c.id)[0]===gu(c.id)[1]))return "Someone's second drive is the same as their main one.";
+  return '';
+}
+function finish(){if(g.cfg.mode!=='endless')return;const b=store.best(),k=S.cfgCode(g.cfg),sc=score(),o=b[k];
+  if(!o||g.day>o.days||(g.day===o.days&&sc.ok>o.ok)){b[k]={days:g.day,ok:sc.ok,tot:sc.tot};store.setBest(b);}}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b){if(e.target.id==='scene'&&view==='day'){const r=e.target.getBoundingClientRect(),crew=g.crew,sp=Math.min(42,158/Math.max(1,crew.length-1)),x0=(180-(sp*(crew.length-1)+18))/2;
+      const px=(e.clientX-r.left)/r.width*180,i=Math.max(0,Math.min(crew.length-1,Math.round((px-x0-9)/sp)));toggleWatch(crew[i].id);render();}return;}
+  if(b.disabled)return;
+  const a=b.dataset.act,i=+b.dataset.i;
+  if(a==='tip'){const k=b.dataset.k;tips.has(k)?tips.delete(k):tips.add(k);render();return;}
+  if(a==='cfg'){const k=b.dataset.k,v=b.dataset.v;cfg[k]=k==='mode'?v:+v;cfg=S.cfgOf(cfg);render();return;}
+  if(a==='start'){const raw=document.getElementById('seed').value.toLowerCase().replace(/[^a-z0-9-]/g,'');const p=S.parseCode(raw);
+    if(raw&&!p){app.querySelector('#seed').setCustomValidity('Use letters and numbers');return;}
+    if(p&&p.cfg)cfg=p.cfg;begin(p?p.seed:newSeed(),cfg);return;}
+  if(a==='resume'){const s=store.get();if(s){cfg=S.cfgOf(s.cfg);begin(String(s.seed).replace(/[^a-z0-9]/g,''),cfg,s.hist,s.guesses,s.revealed);}return;}
+  if(a==='new'){begin(newSeed(),g.cfg);return;}
+  if(a==='replay'){begin(g.seed,g.cfg);return;}
+  if(a==='home'){if(g)cfg=S.cfgOf(g.cfg);view='start';render(true);return;}
+  if(a==='choice'){sel.c=i;render();return;}
+  if(a==='duty'){sel.duty=i;render();return;}
+  if(a==='watch'){toggleWatch(i);render();return;}
+  if(a==='ration'){sel.half=b.dataset.v==='1';render();return;}
+  if(a==='end'){endDay();return;}
+  if(a==='next'){view=g.over?'call':g.portDue?'port':'day';err='';render(true);return;}
+  if(['notes','drives','log'].includes(a)){if(!['notes','drives','log'].includes(view))back=view;view=a;err='';render(true);return;}
+  if(a==='back'){view=back;render(true);return;}
+  if(a==='depart'){const info=S.portInfo(g),c=byId(info.leave);err=validate([c]);if(err){render();return;}
+    hist.push({p:gu(c.id).slice(),gs:snap()});portRec=S.doPort(g,gu(c.id).slice());store.set();view='portdone';render(true);return;}
+  if(a==='mutiny'){hist.push({p:[],gs:snap()});S.doPort(g,[]);store.set();view='call';render(true);return;}
+  if(a==='castoff'){sel=Object.assign(fresh(),{half:sel.half});view='day';render(true);return;}
+  if(a==='reveal'){err=validate(g.crew);if(err){render();return;}revealed=true;finish();store.set();view='reveal';render(true);return;}
+});
+function toggleWatch(id){const c=byId(id);if(!c||c.str<=0)return;const W=S.watchesFor(g.crew.length);
+  if(sel.watch.includes(id))sel.watch=sel.watch.filter(x=>x!==id);else{sel.watch.push(id);if(sel.watch.length>W)sel.watch.shift();}}
+function endDay(){
+  if(sel.c===null||sel.duty===null)return;
+  const watch=sel.watch.filter(id=>{const c=byId(id);return c&&c.str>0;}),e={d:[sel.c,sel.duty,watch,sel.half],gs:snap()};
+  if(note.trim())e.n=note.trim().slice(0,400);
+  rep=S.playDay(g,{c:sel.c,duty:sel.duty,watch,half:sel.half});hist.push(e);
+  sel=Object.assign(fresh(),{half:sel.half});note='';store.set();view='report';render(true);
+}
+app.addEventListener('input',e=>{if(e.target.id==='note')note=e.target.value;if(e.target.id==='seed')e.target.setCustomValidity('');});
+app.addEventListener('change',e=>{const id=e.target.dataset.g;if(id!==undefined){gu(id)[+e.target.dataset.k]=e.target.value;err='';store.set();}});
+render();
+</script></body></html>

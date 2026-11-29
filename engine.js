@@ -1,0 +1,389 @@
+(function (root) {
+'use strict';
+const C = root.ShipContent;
+const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10;
+const P = {dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:19.5, honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
+
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(key){let a=hash(String(key));return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+function wpick(r,a,w){let t=0;w.forEach(x=>t+=x);let u=r()*t;for(let i=0;i<a.length;i++){u-=w[i];if(u<=0)return a[i];}return a[a.length-1];}
+function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function sample(r,p){let x=r();for(let i=0;i<p.length;i++){x-=p[i];if(x<=0)return i;}return p.length-1;}
+
+function cfgOf(c){c=c||{};const level=clamp(Math.round(+c.level)||1,1,3),depth=clamp(Math.round(+c.depth)||1,1,2);
+  return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8)};}
+function cfgCode(c){return (c.mode==='endless'?'e':'v')+c.level+(c.depth===2?'b':'a')+c.n;}
+function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8]))?$/.exec(String(s||'').toLowerCase().trim());
+  if(!m)return null;return {seed:m[1],cfg:m[2]?cfgOf({mode:m[2]==='e'?'endless':'voyage',level:+m[3],depth:m[4]==='b'?2:1,n:+m[5]}):null};}
+const drivesFor=L=>C.DRIVE_KEYS.filter(k=>C.DRIVES[k].lvl<=L);
+const profFor=L=>drivesFor(L).filter(k=>C.DRIVES[k].prof);
+const watchesFor=n=>n>=6?2:1;
+const daysFor=cfg=>VOYAGE+(cfg.depth===2?P.extra:0);
+
+// ---------- the model of a person ----------
+function addW(d,s,m){for(const k in s)d[k]=(d[k]||0)+s[k]*m;return d;}
+// Share of behaviour driven by the second drive. Grows as strength falls.
+// The second drive surfaces more when alone (night) and when worn down; it is never performed, so it isn't masked.
+function secretShare(str,alone){return alone?Math.min(.65,.3+.08*(MAXSTR-str)):Math.min(.5,.12+.07*(MAXSTR-str));}
+// How much of public behaviour is performance of the claimed drive. Falls as strength falls.
+function maskOf(str){return clamp(.16+.12*str,.25,.88);}
+function trueW(h,str){const w={},sh=h.s?secretShare(str,false):0;addW(w,C.DRIVES[h.p].w,1-sh);if(h.s)addW(w,C.DRIVES[h.s].w,sh);return w;}
+function effW(h,str,masked){const t=trueW(h,str);if(!masked)return t;const m=maskOf(str);return addW(addW({},t,1-m),C.DRIVES[h.claim].w,m);}
+const hOf=c=>({p:c.drive,s:c.secret,partner:c.partner,target:c.target,claim:c.claim});
+function util(w,h,a,weak){
+  let u=0;const f=a.f;
+  for(const k in f){if(k!=='help'&&k!=='hurt'&&w[k])u+=w[k]*f[k];}
+  if(a.to!==undefined){const help=f.help||0,hurt=f.hurt||0,wk=weak.includes(a.to);
+    if(w.care)u+=w.care*(help*(wk?1.6:.4)-hurt*(wk?1:.3));
+    if(w.kin&&h.partner===a.to)u+=w.kin*2*(help-hurt);
+    if(w.grudge&&h.target===a.to)u+=w.grudge*(2*hurt-help);}
+  return u;
+}
+function probs(acts,w,h,weak,beta){
+  let mx=-1e9;const u=acts.map(a=>{const x=beta*util(w,h,a,weak);if(x>mx)mx=x;return x;});
+  let t=0;const p=u.map((x,i)=>{const v=Math.exp(x-mx)*(acts[i].sh||1);t+=v;return v;});
+  return p.map(v=>v/t);
+}
+function comps(h,str,masked){const m=masked?maskOf(str):0;
+  const mk=d=>{const w=addW({},C.DRIVES[d].w,1-m);if(m)addW(w,C.DRIVES[h.claim].w,m);return w;};
+  if(!h.s)return [[1,mk(h.p)]];const s=secretShare(str,!masked);return [[1-s,mk(h.p)],[s,addW({},C.DRIVES[h.s].w,1)]];}
+function mixProbs(acts,cs,h,weak,beta){let out=null;for(const [p,w] of cs){const q=probs(acts,w,h,weak,beta);if(!out)out=q.map(x=>x*p);else q.forEach((x,i)=>out[i]+=x*p);}return out;}
+function betaOf(o){return o.kind==='night'&&!o.masked?P.nb:P.pb;}
+function like(o,h){return Math.log(mixProbs(o.acts,comps(h,o.str,o.masked),h,o.weak,betaOf(o))[o.i]+1e-12);}
+function weakOf(g,id){const o=g.crew.filter(c=>c.id!==id);if(!o.length)return[];const m=Math.min(...o.map(c=>c.str));return o.filter(c=>c.str===m).map(c=>c.id);}
+const defiance=c=>clamp((4-c.trust)/4,0,1);
+function genP(c,acts,masked,kind,weak,beta){const d=defiance(c),cs=comps(hOf(c),c.str,masked);
+  if(d>0&&(kind==='duty'||(kind==='night'&&!masked)))cs.forEach(([,w])=>{w.self=(w.self||0)+1.2*d;w.mission=(w.mission||0)-.6*d;w.approval=(w.approval||0)-.8*d;w.fair=(w.fair||0)-.3*d;});
+  return mixProbs(acts,cs,hOf(c),weak,beta);}
+
+// ---------- crew ----------
+function newPerson(g,r,role){
+  const D=drivesFor(g.cfg.level),usedP=new Set(g.crew.map(c=>c.drive)),usedS=new Set(g.crew.map(c=>c.secret).filter(Boolean));
+  const cnt=(set,k)=>g.crew.filter(c=>c[set]===k).length;
+  const wp=n=>P.dup[Math.min(n,P.dup.length-1)];
+  const drive=wpick(r,D,D.map(d=>wp(cnt('drive',d))));let secret=null;
+  if(g.cfg.depth===2){const so=D.filter(d=>d!==drive);secret=wpick(r,so,so.map(d=>wp(cnt('secret',d))));}
+  const prof=profFor(g.cfg.level);
+  const claim=(C.DRIVES[drive].prof&&r()<P.honest)?drive:pick(r,prof.filter(k=>k!==drive));
+  const used=new Set(g.crew.concat(g.gone).map(c=>c.name));let name,tries=0;
+  do{name=pick(r,C.N1)+pick(r,C.N2);tries++;}while(used.has(name)&&tries<200);
+  const least=(key,max)=>{const u=Array(max).fill(0);g.crew.forEach(c=>u[c[key]]++);const m=Math.min(...u);return pick(r,u.map((v,i)=>v===m?i:-1).filter(i=>i>=0));};
+  const qu=new Set(g.crew.map(c=>c.quirk)),ql=C.QUIRKS.filter(q=>!qu.has(q));
+  return {id:g.nextId++,name,role,drive,secret,claim,partner:-1,target:-1,quirk:pick(r,ql.length?ql:C.QUIRKS),
+    voice:least('voice',C.VOICES.length),hair:least('hair',9),style:least('style',8),acc:least('acc',7),skin:Math.floor(r()*6),wide:r()<.4?1:0,
+    str:5,trust:6,shown:6,duties:0,joined:g.day,pub:[],night:[],seen:[],reacts:[],said:[],dutyLog:[],obs:[]};
+}
+function relate(g,r,c){
+  const o=g.crew.filter(x=>x.id!==c.id),has=id=>o.some(x=>x.id===id);if(!o.length)return;
+  if(!has(c.partner))c.partner=pick(r,o).id;
+  if(!has(c.target)||c.target===c.partner){const t=o.filter(x=>x.id!==c.partner);c.target=t.length?pick(r,t).id:o[0].id;}
+}
+function setup(seed,cfg){
+  cfg=cfgOf(cfg);seed=String(seed);
+  const g={seed,cfg,day:1,stores:Math.round(P.start*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null};
+  const r=rng(seed+':crew:'+cfgCode(cfg));
+  shuffle(r,C.ROLES).slice(0,cfg.n).forEach(role=>g.crew.push(newPerson(g,r,role)));
+  g.crew.forEach(c=>relate(g,r,c));
+  const r2=rng(seed+':ship');
+  g.planet=pick(r2,C.N1)+pick(r2,C.N2)+' '+pick(r2,['Station','Anchorage','Reach','Harbor','Landing']);
+  g.ship='The '+pick(r2,['Patient','Stubborn','Second','Quiet','Borrowed','Lucky','Honest','Late'])+' '+pick(r2,['Kettle','Heron','Mule','Lantern','Sparrow','Thimble','Otter','Ladle']);
+  return g;
+}
+const byId=(g,id)=>g.crew.find(c=>c.id===id)||g.gone.find(c=>c.id===id);
+
+// ---------- today ----------
+function today(g){
+  if(g.cur&&g.cur.day===g.day&&g.cur.port===g.port)return g.cur;
+  const act=g.crew.filter(c=>c.str>0),pool=act.length?act:g.crew,r=rng(g.seed+':today:'+g.day);
+  const L=C.EVENTS.length,cyc=Math.floor((g.day-1)/L),order=shuffle(rng(g.seed+':ord:'+cyc),[...Array(L).keys()]);
+  const fits=ev=>ev.subj===2?act.length>=2:ev.subj===1?act.length>=1:true;
+  let ev=null;for(let t=0;t<L;t++){const e=C.EVENTS[order[((g.day-1)%L+t)%L]];if(fits(e)){ev=e;break;}}
+  let s=pick(r,pool).id,o=-1;
+  if(ev.subj===2){o=pick(r,pool.filter(c=>c.id!==s)).id;}
+  if(ev.id==='accuse'){
+    const holders=act.filter(c=>(c.drive==='grudge'||c.secret==='grudge')&&act.some(x=>x.id===c.target));
+    const sk=act.filter(c=>c.night.slice(-7).some(e=>e.k==='skim'||e.k==='steal'));
+    if(holders.length&&r()<.6){const h=pick(r,holders);s=h.id;o=h.target;}
+    else if(sk.length){o=pick(r,sk).id;s=pick(r,act.filter(x=>x.id!==o)).id;}
+  }
+  if(!ev.subj)s=-1;
+  const roles=new Set(g.crew.map(c=>c.role.id)),duties=C.DUTIES.filter(d=>!d.role||roles.has(d.role));
+  const duty=pick(rng(g.seed+':duty:'+g.day),duties);
+  return g.cur={day:g.day,port:g.port,ev,s,o,duty};
+}
+function fillT(g,t,cur){const n=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'';};return t.replace(/\{s\}/g,n(cur.s)).replace(/\{o\}/g,n(cur.o));}
+
+// ---------- the options people choose between ----------
+function pubActs(g,q,cur){
+  const D=new Set(drivesFor(g.cfg.level)),out=[],ev=cur.ev;
+  ev.r.forEach(([t,f,to,fl],j)=>{
+    const tid=to==='s'?cur.s:to==='o'?cur.o:undefined;
+    if(tid!==undefined&&(tid<0||tid===q.id))return;
+    const ff={};let keep=false;
+    for(const k in f){
+      if(k==='help'){ff.help=f.help;keep=true;}
+      else if(k==='hurt'){if(D.has('grudge')){ff.hurt=f.hurt;keep=true;}}
+      else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}
+    }
+    if(!keep)return;
+    out.push({k:'r'+j,f:ff,to:tid,t:fillT(g,t,cur),v:fl==='v',w:fl==='w'});
+  });
+  const cov=new Set();out.forEach(a=>{for(const k in a.f)if(a.f[k]>=1.3)cov.add(k);});
+  const vi=(cur.day+q.id)%3;
+  for(const k of D){const G=C.GENERIC[k];if(G&&!cov.has(k)){const [t,f]=G[vi%G.length];const ff={};for(const x in f)if(D.has(x))ff[x]=f[x];out.push({k:'g'+k,f:ff,t});}}
+  const others=g.crew.filter(o=>o.id!==q.id),sh=1/Math.max(1,others.length);
+  others.forEach(o=>{
+    out.push({k:'hx',to:o.id,sh,f:D.has('harmony')?{help:1,harmony:.3}:{help:1},t:C.HELP_X[vi].replace('{x}',o.name)});
+    if(D.has('grudge'))out.push({k:'ux',to:o.id,sh,f:{hurt:.9},t:C.HURT_X[vi].replace('{x}',o.name)});
+  });
+  return out;
+}
+function nightActs(g,c){
+  const L=g.cfg.level,a=[],others=g.crew.filter(o=>o.id!==c.id),sh=1/Math.max(1,others.length);
+  a.push({k:'sleep',f:{self:1.2,hide:.2},t:'goes to bed early.'});
+  if(g.stores>0)a.push({k:'skim',f:{self:1.8,profit:.6,fair:-1.2,mission:-1,care:-.3},t:'pockets a ration from stores.'});
+  a.push({k:'shift',f:{mission:1.6,approval:.7,glory:.5,curious:.4,self:-.8},t:'works late on the recycler.'});
+  a.push({k:'ledger',f:{fair:1.6,hide:.7,profit:.6,mission:.3},t:'goes over the stores ledger by torchlight.'});
+  a.push({k:'log',f:{glory:1.6,hide:.9,approval:.3},t:'spends a while editing the duty log.'});
+  if(L>=2){a.push({k:'ducts',f:{curious:1.8,hide:.6,profit:.3},t:'crawls into the ducts with a torch.'});
+    a.push({k:'galley',f:{harmony:1.6,care:.5,curious:.3},t:'sits up in the galley talking with whoever is awake.'});}
+  if(L>=3){a.push({k:'note',f:{approval:1.7,fair:.4,glory:.3},t:'leaves a note on your chair.'});
+    a.push({k:'pry',f:{profit:1.7,curious:.6,mission:-1},t:'prises something loose in the engine bay.'});
+    a.push({k:'hold',f:{hide:1.8,profit:.6,curious:.4},t:'spends a long time in the cargo hold.'});}
+  others.forEach(o=>{
+    if(c.str>1)a.push({k:'give',to:o.id,sh,f:{help:1,self:-1,fair:o.str<c.str-1?.8:0},t:'slips their own supper to '+o.name+'.'});
+    a.push({k:'sit',to:o.id,sh,f:{help:.7,harmony:.4},t:'sits up late with '+o.name+'.'});
+    if(g.stores>0)a.push({k:'smuggle',to:o.id,sh,f:{help:1,fair:-1.4,mission:-.8},t:'takes a ration from stores and leaves it in '+o.name+"'s bunk."});
+    if(L>=2){a.push({k:'steal',to:o.id,sh,f:{hurt:1,self:.9,fair:-1.2},t:'eats '+o.name+"'s portion off the galley shelf."});
+      a.push({k:'locker',to:o.id,sh,f:{hurt:.6,fair:.5,profit:.5,curious:.4,hide:-.2},t:'goes through '+o.name+"'s locker."});}
+  });
+  return a;
+}
+function dutyActs(g,c,duty,avg){
+  const L=g.cfg.level,a=[],heavy=c.duties>avg+.5,others=g.crew.filter(o=>o.id!==c.id),sh=1/Math.max(1,others.length);
+  a.push({k:'thorough',f:{mission:1.6,approval:.6,fair:.3},q:1,t:'does it slowly and properly.'});
+  a.push({k:'fast',f:{self:1.7,hide:.3},q:-1,t:'rushes it and goes back to bed.'});
+  a.push({k:'show',f:{glory:1.6,approval:.5},q:1,t:'does it in the busiest part of the ship.'});
+  a.push({k:'rota',f:{fair:heavy?1.8:.6,self:heavy?.4:0},q:0,t:heavy?"does it, but asks why it's always them.":"does it, then asks who's next on the rota."});
+  if(L>=2){a.push({k:'tinker',f:{curious:1.7,mission:.3},q:'gamble',t:'takes the whole thing apart first.'});
+    a.push({k:'sing',f:{harmony:1.6,glory:.3},q:1,t:'gets the others singing while they work.'});}
+  if(L>=3){a.push({k:'report',f:{approval:1.7,mission:.3},q:1,t:'does it, then reports back to you in detail.'});
+    a.push({k:'pocket',f:{profit:1.7,self:.4,fair:-.8},q:1,t:'does it, and keeps a spare part.'});
+    a.push({k:'alone',f:{hide:1.7,self:.3},q:1,t:duty.id==='cargo'?"does it, and won't let anyone else into the hold.":'insists on doing it alone, hatch shut.'});}
+  others.forEach(o=>{
+    a.push({k:'helpx',to:o.id,sh,f:{help:1},q:1,t:'does it, then takes on '+o.name+"'s chores too."});
+    if(L>=2)a.push({k:'blame',to:o.id,sh,f:{hurt:1},q:1,t:'does it, and blames '+o.name+' for the state it was in.'});
+  });
+  return a;
+}
+
+// ---------- how decisions land ----------
+function rel(q,h,w,x,v,sign,weak){
+  if(x===undefined||x<0)return 0;
+  if(q.id===x)return sign*v*(.8+.8*(w.self||0));
+  return sign*v*(2*(w.kin||0)*(h.partner===x?1:0)-1.5*(w.grudge||0)*(h.target===x?1:0)+(w.care||0)*(weak.includes(x)?1:.3));
+}
+function tagDelta(q,h,w,tags,cur,weak){
+  let d=0;
+  for(const t of tags){const T=C.TAGS[t];if(!T)continue;
+    for(const k in T)if(k[0]!=='_')d+=(w[k]||0)*T[k];
+    if(T._helpS)d+=rel(q,h,w,cur.s,T._helpS,1,weak);
+    if(T._hurtS)d+=rel(q,h,w,cur.s,T._hurtS,-1,weak);
+    if(T._helpO)d+=rel(q,h,w,cur.o,T._helpO,1,weak);
+    if(T._hurtO)d+=rel(q,h,w,cur.o,T._hurtO,-1,weak);
+    if(T._subj&&q.id===cur.s){d+=T._subj._base||0;for(const k in T._subj)if(k[0]!=='_')d+=(w[k]||0)*T._subj[k];}
+  }
+  return d*P.k;
+}
+function assignDelta(q,asg,w,h,weak,avg){
+  if(q.id===asg.id)return P.k*(-.8*(w.self||0)+.7*(w.glory||0)+.9*(w.approval||0)+.3*(w.mission||0)-(asg.duties>avg+.5?1:0)*(w.fair||0)-.2);
+  let d=0;
+  if(asg.duties>avg+.9)d-=.6*(w.fair||0);
+  if(h.partner===asg.id)d-=(w.kin||0)*(asg.str<=2?1.5:.4);
+  if(h.target===asg.id)d+=(w.grudge||0)*.9;
+  if(weak.includes(asg.id)&&asg.str<=3)d-=.8*(w.care||0);
+  return P.k*d;
+}
+
+function scaleS(g,v){const K=g.crew.length/4,mult=g.cfg.mode==='endless'?1+P.ramp*g.port:1;return v<0?-Math.round(-v*K*mult):Math.round(v*K);}
+// ---------- a day ----------
+function playDay(g,inp){
+  const cur=today(g),ev=cur.ev,ci=clamp(inp.c|0,0,ev.ch.length-1),ch=ev.ch[ci],d=g.day,n=g.crew.length,K=n/4;
+  const mult=g.cfg.mode==='endless'?1+P.ramp*g.port:1;
+  const R=k=>rng(g.seed+':'+d+':'+g.port+':'+k);
+  const sc=v=>scaleS(g,v);
+  const by=id=>g.crew.find(c=>c.id===id);
+  const before={};g.crew.forEach(c=>before[c.id]=c.str);
+  const rep={day:d,title:ev.title,text:fillT(g,ev.text,cur),choice:fillT(g,ch[0],cur),outcome:fillT(g,ch[2],cur),
+    s:cur.s,o:cur.o,pub:[],reacts:[],duty:null,night:[],lines:[],obs:[],start:g.stores,half:!!inp.half,watch:(inp.watch||[]).slice()};
+  const act=g.crew.filter(c=>c.str>0),shown={};
+  const tr=(q,dt,ds)=>{q.trust=clamp(q.trust+dt,0,10);q.shown=clamp(q.shown+ds,0,10);};
+  const both=(q,f)=>{const h=hOf(q);const ds=f(effW(h,q.str,true),h);tr(q,f(trueW(h,q.str),h),ds);return ds;};
+
+  // 1. How each person takes your call (what they feel, and what they show)
+  act.forEach(q=>{const weak=weakOf(g,q.id);shown[q.id]=(shown[q.id]||0)+both(q,(w,h)=>tagDelta(q,h,w,ch[3],cur,weak));});
+
+  // 2. What each person does in front of you
+  const resp={};
+  act.forEach(q=>{
+    const acts=pubActs(g,q,cur),weak=weakOf(g,q.id),h=hOf(q);
+    const i=sample(R('pub'+q.id),genP(q,acts,true,'pub',weak,P.pb)),a=acts[i];
+    const o={who:q.id,day:d,kind:'pub',acts,i,str:q.str,masked:true,weak,text:a.t,title:ev.title};
+    q.obs.push(o);rep.obs.push(o);q.pub.push({day:d,title:ev.title,text:a.t});
+    const rq=R('quip'+q.id),quip=rq()<.18?pick(rq,C.VOICES[q.voice]):'';
+    rep.pub.push({id:q.id,text:a.t,quip});resp[q.id]=a;
+  });
+
+  // 3. Consequences of the call
+  const fx=ch[1],s=cur.s>=0?by(cur.s):null,o=cur.o>=0?by(cur.o):null;let evS=0;
+  if(fx.s)evS+=sc(fx.s);
+  if(fx.all)g.crew.forEach(c=>c.str+=fx.all);
+  if(fx.sub&&s)s.str+=fx.sub;
+  if(fx.obj&&o)o.str+=fx.obj;
+  if(fx.risk){const [p,v1,t1,t2,v2]=fx.risk;if(R('risk')()<p){evS+=sc(v1);rep.outcome+=' '+t1;}else{if(v2)evS+=sc(v2);rep.outcome+=' '+t2;}}
+  if(fx.vote){if(R('vote')()<.5){g.crew.forEach(c=>c.str--);rep.outcome+=' They choose fast. It is rough.';}else{evS+=sc(-4);rep.outcome+=' They choose slow. It is hungry.';}}
+  if(fx.lots){const v=pick(R('lots'),act.length?act:g.crew);v.str--;rep.outcome='Lots fall on '+v.name+', who sleeps in a coat.';}
+  if(fx.vol){const cand=shuffle(R('vol'),act.filter(c=>resp[c.id]&&resp[c.id].v));
+    if(cand.length){cand[0].str--;rep.outcome=cand[0].name+' volunteers and goes out. The sensor is reset.';}
+    else{evS+=sc(-3);rep.outcome='Nobody volunteers. You fly half-blind and burn extra fuel.';}}
+  if(fx.ask&&s){const r=R('ask'),hon=clamp((s.trust-4)/10,0,.6)+(s.str<=2?.15:0);let line;
+    if(r()<hon){const dk=(s.secret&&r()<.3)?s.secret:s.drive;const nm=id=>{const c=byId(g,id);return c?c.name:'someone';};
+      line=C.DRIVES[dk].conf.replace('{p}',nm(s.partner)).replace('{t}',nm(s.target));}
+    else line=C.DRIVES[s.claim].claim;
+    rep.outcome=s.name+' says: “'+line+'”';s.said.push({day:d,text:line});}
+  if(fx.favor&&s){evS-=1;const dk=(s.secret&&R('favd')()<secretShare(s.str,true))?s.secret:s.drive;let msg='',t=null;
+    if(dk==='kin')t=by(s.partner);
+    else if(dk==='care'){const w=weakOf(g,s.id);t=w.length?by(w[0]):null;}
+    else if(dk==='mission'){evS+=1;msg='Next morning the ration is back in stores, with a note: “for later”.';}
+    else if(dk==='fair'){evS+=1;msg=s.name+' puts it back the next morning. “Wanted to see if you play favourites.”';}
+    else if(dk==='profit')msg='The ration never turns up again. '+s.name+' seems pleased about something.';
+    else if(dk==='hide')msg='The ration never turns up anywhere you can see.';
+    else if(dk==='harmony'){msg=s.name+' shares it around the galley that night.';act.forEach(c=>c.shown=clamp(c.shown+.2,0,10));}
+    if(!msg){t=t||s;t.str++;msg='Next morning, '+t.name+' looks a little better fed.';}
+    rep.outcome+=' '+msg;}
+  if(fx.accuse&&s&&o){const guilty=o.night.slice(-7).some(e=>e.k==='skim'||e.k==='steal');
+    if(fx.accuse==='search'){if(guilty){rep.outcome+=' Ration wrappers under '+o.name+"'s mattress.";evS+=1;}else rep.outcome+=' Nothing. '+o.name+' says nothing to you for the rest of the day.';}
+    else if(fx.accuse==='ask'){rep.outcome+=(guilty&&R('acc')()<.4)?' '+o.name+' admits it.':' '+o.name+' denies it.';}}
+  if(fx.wager){const r=R('wager'),ws=act.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(act.length?pick(r,act):null);
+    const rest=win?act.filter(c=>c.id!==win.id):[];
+    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='Cards till late. '+win.name+' wins; '+lose.name+" loses tomorrow's ration.";}}
+  g.crew.forEach(c=>c.str=clamp(c.str,0,MAXSTR));
+  let s0=g.stores;g.stores=Math.max(0,g.stores+evS);rep.evStores=g.stores-s0;
+
+  // 4. Duty
+  const duty=cur.duty,asg=inp.duty>=0?by(inp.duty):null;s0=g.stores;
+  if(asg&&asg.str>0){
+    const avg=g.crew.reduce((x,c)=>x+c.duties,0)/n;
+    act.forEach(q=>{const weak=weakOf(g,q.id);shown[q.id]=(shown[q.id]||0)+both(q,(w,h)=>assignDelta(q,asg,w,h,weak,avg));});
+    const acts=dutyActs(g,asg,duty,avg),weak=weakOf(g,asg.id),h=hOf(asg);
+    const i=sample(R('duty'),genP(asg,acts,true,'duty',weak,P.pb)),a=acts[i];
+    const ob={who:asg.id,day:d,kind:'duty',acts,i,str:asg.str,masked:true,weak,text:a.t,title:duty.name};asg.obs.push(ob);rep.obs.push(ob);
+    asg.duties++;
+    const rd=R('dutyq');let q=a.q==='gamble'?(rd()<.5?2:-1):a.q;const match=duty.role===asg.role.id;if(match)q++;if(asg.str<=2)q--;
+    const gain=q<=-1?-1:Math.min(q,3);let ex=sc(gain);
+    if(a.k==='pocket')ex-=1;
+    if(a.k!=='fast'&&(a.k==='helpx'||rd()<.7))asg.str--;
+    let helped='';if(a.k==='helpx'){const x=by(a.to);if(x&&rd()<.6){x.str++;helped=x.name;}}
+    asg.str=clamp(asg.str,0,MAXSTR);g.crew.forEach(c=>c.str=clamp(c.str,0,MAXSTR));
+    g.stores=Math.max(0,g.stores+ex);
+    asg.dutyLog.push({day:d,name:duty.name,text:a.t,gain});
+    rep.duty={id:asg.id,name:duty.name,text:a.t,gain,match};
+  }else{
+    act.forEach(q=>{shown[q.id]=(shown[q.id]||0)+both(q,w=>P.k*(-.8*(w.mission||0)+.2*(w.self||0)));});
+    g.stores=Math.max(0,g.stores+sc(-1));rep.duty={none:true,name:duty.name};
+  }
+  rep.dutyStores=g.stores-s0;
+
+  // 5. Rations
+  s0=g.stores;const need=inp.half?Math.ceil(n/2):n;
+  if(g.stores>=need){g.stores-=need;const r=R('ration');
+    g.crew.forEach(c=>{if(inp.half){if(r()<.3)c.str--;}else if(r()<(c.str===0?1:.3))c.str++;c.str=clamp(c.str,0,MAXSTR);});}
+  else{g.stores=0;g.crew.forEach(c=>c.str=clamp(c.str-1,0,MAXSTR));rep.lines.push('The shelves are bare. Everyone goes short.');}
+  if(inp.half)g.crew.forEach(q=>both(q,w=>P.k*(-.3-.5*(w.self||0)+.3*(w.mission||0))));
+  rep.rations=g.stores-s0;
+
+  // 6. Night: what people do when they think nobody is looking
+  const W=(inp.watch||[]).filter(id=>by(id));s0=g.stores;
+  W.forEach(id=>{if(by(id).str<=0)rep.night.push({id,text:null});});
+  shuffle(R('nightorder'),g.crew).forEach(c=>{
+    if(c.str<=0)return;
+    const watched=W.includes(c.id),noticed=watched&&g.lastWatch.includes(c.id);
+    const acts=nightActs(g,c),weak=weakOf(g,c.id),h=hOf(c),strNow=c.str,r=R('night'+c.id);
+    const i=sample(r,genP(c,acts,noticed,'night',weak,noticed?P.pb:P.nb)),a=acts[i],x=a.to!==undefined?by(a.to):null;
+    if(a.k==='sleep'&&r()<.25)c.str++;
+    if(a.k==='skim'){g.stores--;c.str++;}
+    if(a.k==='shift'){g.stores+=2;if(r()<.4)c.str--;}
+    if(a.k==='ducts'&&r()<.2)g.stores++;
+    if(a.k==='pry')g.stores--;
+    if(a.k==='give'){c.str--;x.str++;}
+    if(a.k==='sit'&&r()<.25)x.str++;
+    if(a.k==='smuggle'){g.stores--;x.str++;}
+    if(a.k==='steal'&&x.str>0){x.str--;c.str++;}
+    g.crew.forEach(m=>m.str=clamp(m.str,0,MAXSTR));g.stores=Math.max(0,g.stores);
+    c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed});
+    if(watched){
+      const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night'};c.obs.push(ob);rep.obs.push(ob);
+      c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed,weak:weak.slice()});
+      if(noticed)both(c,w=>P.k*(-.5-1.2*(w.hide||0)+.6*(w.approval||0)));
+    }
+  });
+  rep.nightStores=g.stores-s0;
+
+  // 7. Collapses ripple out
+  g.crew.forEach(c=>{
+    if(before[c.id]>0&&c.str===0){rep.lines.push(c.name+' collapses and is laid up.');
+      g.crew.forEach(q=>{if(q.id!==c.id)both(q,(w,h)=>P.k*((h.partner===c.id?-1.5*(w.kin||0):0)+(h.target===c.id?.6*(w.grudge||0):0)-.6*(w.care||0)-.3*(w.harmony||0)));});}
+    if(before[c.id]===0&&c.str>0)rep.lines.push(c.name+' is back on their feet.');
+  });
+
+  // 8. Visible reactions
+  Object.keys(shown).forEach(k=>{const v=shown[k],id=+k;if(Math.abs(v)<.45)return;const r=R('react'+id);
+    const t=v>=1.3?pick(r,C.REACT.pos2):v>0?pick(r,C.REACT.pos):v<=-1.3?pick(r,C.REACT.neg2):pick(r,C.REACT.neg);
+    rep.reacts.push({id,v,t});by(id).reacts.push({day:d,t,v});});
+
+  g.crew.forEach(c=>{c.trust+=(5-c.trust)*P.drift;c.shown+=(5-c.shown)*P.drift;});
+  rep.end=g.stores;rep.delta={};g.crew.forEach(c=>rep.delta[c.id]=c.str-before[c.id]);
+  g.lastWatch=W;g.reports.push(rep);g.cur=null;
+  if(g.cfg.mode==='voyage'){if(d>=daysFor(g.cfg)){g.over=true;g.end='arrive';}}
+  else if(g.crew.every(c=>c.str<=0)){g.over=true;g.end='drift';}
+  else if(d%PORT_EVERY===0)g.portDue=true;
+  if(!g.over)g.day++;
+  return rep;
+}
+
+// ---------- ports (endless) ----------
+function portInfo(g){
+  const n=g.crew.length,mutiny=g.crew.filter(c=>c.trust<=2).length>n/2;
+  let leave=g.crew.slice().sort((a,b)=>a.trust-b.trust||a.joined-b.joined||a.id-b.id)[0],reason='quit';
+  if(leave.trust>3){leave=g.crew.slice().sort((a,b)=>a.joined-b.joined||a.trust-b.trust||a.id-b.id)[0];reason='contract';}
+  return {mutiny,leave:leave.id,reason,station:C.STATIONS[(hash(g.seed)+g.port)%C.STATIONS.length]};
+}
+function doPort(g,guess){
+  const info=portInfo(g),rec={day:g.day-1,station:info.station,mutiny:info.mutiny};
+  g.portDue=false;g.cur=null;
+  if(info.mutiny){g.over=true;g.end='mutiny';g.ports.push(rec);return rec;}
+  const c=g.crew.find(x=>x.id===info.leave),r=rng(g.seed+':port:'+g.port);
+  c.left=rec.day;c.reason=info.reason;c.guess=(guess||[]).slice();
+  g.gone.push(c);g.crew=g.crew.filter(x=>x!==c);
+  const nc=newPerson(g,r,c.role);nc.joined=g.day;g.crew.push(nc);
+  g.crew.forEach(x=>relate(g,r,x));
+  const res=Math.round(g.crew.length*P.res[Math.min(g.port,P.res.length-1)]);
+  g.stores+=res;g.crew.forEach(x=>{x.str=clamp(x.str+1,0,MAXSTR);x.trust=clamp(x.trust+P.leave,0,10);x.shown=clamp(x.shown+P.leave,0,10);});
+  g.port++;g.lastWatch=[];
+  Object.assign(rec,{gone:c.id,newcomer:nc.id,res,reason:info.reason,guess:c.guess});g.ports.push(rec);
+  return rec;
+}
+
+// ---------- the reveal: moments that gave someone away ----------
+function tells(c){
+  const hT=hOf(c),hP=Object.assign({},hT,{s:null}),hC=Object.assign({},hT,{p:c.claim,s:null});
+  const prim=c.drive===c.claim?[]:c.obs.map(o=>({o,v:like(o,hP)-like(o,hC)})).filter(x=>x.v>.6).sort((a,b)=>b.v-a.v).slice(0,3);
+  const sec=c.secret?c.obs.map(o=>({o,v:like(o,hT)-like(o,hP)})).filter(x=>x.v>.35).sort((a,b)=>b.v-a.v).slice(0,2):[];
+  return {prim,sec};
+}
+
+root.Shipmates={P,MAXSTR,VOYAGE,PORT_EVERY,daysFor,cfgOf,cfgCode,parseCode,drivesFor,profFor,watchesFor,setup,today,playDay,portInfo,doPort,
+  like,tells,scaleS,hOf,trueW,effW,probs,weakOf,rng,hash,secretShare,maskOf,byId};
+})(typeof window!=='undefined'?window:globalThis);
