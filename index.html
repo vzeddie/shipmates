@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shipmates</title>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#10131d;--panel:#1b2031;--line:#333b57;--ink:#ece6d8;--dim:#a2a6bd;--amber:#f2b24c;--teal:#5cc8b4;--coral:#ec7b69;--btn:#252c44}
+:root{--bg:#10131d;--panel:#1b2031;--line:#333b57;--ink:#ece6d8;--dim:#a2a6bd;--amber:#f2b24c;--teal:#5cc8b4;--coral:#ec7b69;--btn:#252c44;--tipbg:#16263a;--tipink:#d3dbe8;--pipoff:#454c68}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
@@ -29,7 +29,7 @@ canvas{image-rendering:pixelated;display:block}
 .crew button{padding:6px 2px;text-align:center;font-size:13px;line-height:1.25;overflow:hidden}
 .crew canvas{width:36px;height:52px;margin:0 auto 4px}
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.strip .nm{display:block;font-size:12px;text-align:center;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.strip .out .nm{opacity:.6}
-.pips{display:flex;justify-content:center;gap:2px;margin-top:4px}.pips i{width:6px;height:8px;background:#454c68}.pips i.on{background:var(--teal)}.pips.low i.on{background:var(--coral)}
+.pips{display:flex;justify-content:center;gap:2px;margin-top:4px}.pips i{width:6px;height:8px;background:var(--pipoff)}.pips i.on{background:var(--teal)}.pips.low i.on{background:var(--coral)}
 .bar{height:12px;background:var(--btn);border:2px solid var(--line);margin-top:6px}.bar span{display:block;height:100%;background:var(--amber)}
 .who{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;margin-top:10px}.who canvas{width:36px;height:52px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}td+td{text-align:right;padding-left:8px;white-space:nowrap}
@@ -41,7 +41,7 @@ nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav butto
 .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .q{flex:none;width:30px;height:30px;padding:0;border-radius:50%;text-align:center;font:700 15px/1 'Atkinson Hyperlegible',sans-serif;color:var(--teal);display:inline-flex;align-items:center;justify-content:center}
 .q[aria-expanded=true]{border-color:var(--teal)}
-.tip{border-left:3px solid var(--teal);background:#16263a;padding:8px 10px;margin-top:8px;font-size:14px;color:#d3dbe8}
+.tip{border-left:3px solid var(--teal);background:var(--tipbg);padding:8px 10px;margin-top:8px;font-size:14px;color:var(--tipink)}
 .mood{font-size:11px}.m-warm{color:var(--teal)}.m-steady{color:var(--dim)}.m-cool{color:var(--amber)}.m-cold{color:var(--coral)}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);padding:0 6px;color:var(--dim)}
 .lab{margin-top:14px;font-weight:700}
@@ -49,6 +49,26 @@ nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav butto
 .stack button.cw0{border-left:8px solid #5cc8b4}.stack button.cw1{border-left:8px solid #d9d05a}.stack button.cw2{border-left:8px solid #e8803f}.stack button.cw3{border-left:8px solid #e0524a}
 .sw{display:inline-block;width:10px;height:10px;margin:0 3px 0 8px;vertical-align:baseline}
 .ent p{margin:5px 0}
+/* Felt and enamel pins. This is a look only, and everything below is scoped to html[data-look=felt]. */
+html[data-look=felt]{--bg:#33283f;--panel:#4b3a5c;--line:#7a6794;--ink:#fff6e6;--dim:#d6c8e0;--amber:#ffc95e;--teal:#7fe0c8;--coral:#ff9a86;--btn:#5f4a76;--tipbg:#3a2f55;--tipink:#efe6f7;--pipoff:#7a6592;--pin:#d9b45a;--stitch:rgba(255,246,230,.5);--rim:#1f1630;
+ --felt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 .96 0 0 0 0 .9 0 0 0 1.2 -.55'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23f)'/%3E%3C/svg%3E")}
+html[data-look=felt] body{background-image:var(--felt)}
+html[data-look=felt] :is(h1,h2,h3,.px){font-family:'Fredoka','Nunito',ui-rounded,'Atkinson Hyperlegible',system-ui,sans-serif;font-weight:700;letter-spacing:0}
+html[data-look=felt] h1{text-shadow:0 3px 0 var(--rim)}
+html[data-look=felt] .panel{border:0;border-radius:16px;background-color:var(--panel);background-image:var(--felt);box-shadow:0 3px 0 var(--rim);outline:2px dashed var(--stitch);outline-offset:-7px}
+html[data-look=felt] button{background:linear-gradient(#5f4a76,#4f3c65);border:2px solid var(--pin);border-radius:12px;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -2px 0 rgba(0,0,0,.2),0 3px 0 var(--rim)}
+html[data-look=felt] button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 1px 0 var(--rim)}
+html[data-look=felt] button[aria-pressed=true]{border-color:#fff0b3;background:linear-gradient(#6b4f33,#5a412d);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 0 0 2px rgba(255,224,138,.35),0 3px 0 var(--rim)}
+html[data-look=felt] .q{border-radius:50%}
+html[data-look=felt] .go{background:linear-gradient(#ffd875,#eaa93a);border-color:#fff0b3;color:#2a1a05}
+html[data-look=felt] .go:disabled{background:linear-gradient(var(--btn),#4f3c65);border-color:var(--pin);color:var(--dim)}
+html[data-look=felt] .go.alt{background:linear-gradient(var(--btn),#4f3c65);border-color:var(--pin);color:var(--ink)}
+html[data-look=felt] select,html[data-look=felt] input,html[data-look=felt] textarea{background:#3b2d4c;border:2px solid #8a76a4;border-radius:12px}
+html[data-look=felt] #scene{border:3px solid var(--pin);border-radius:14px;box-shadow:0 3px 0 var(--rim)}
+html[data-look=felt] .tip{border-radius:0 10px 10px 0}
+html[data-look=felt] .bar{border-radius:8px;overflow:hidden}
+html[data-look=felt] .pips i{border-radius:2px}
+html[data-look=felt] .modgroup{border-radius:12px}
 </style></head><body><main id="app"></main>
 <script src="content.js"></script><script src="engine.js"></script><script src="sprites.js"></script>
 <script>
@@ -84,6 +104,7 @@ const TIPS={
  mal:"These are for when you know the ropes. Each one you switch on gives a crewmate a second, secret job as well as their drive, and you can say who you suspect in the crew notes. When the voyage ends you learn who it was and everything they got up to, whether or not you caught them at it.",
  m_sab:"One crewmate is out to muddle you. Some nights, instead of whatever they would normally be doing, they get into your things. They might change one of your reads, wipe a day from your captain's log, or rewrite an old night in the logbook so that it looks as though someone else did it. If you happen to be watching them that night you catch them, nothing changes, and they keep their head down for a few days afterwards. They don't mind being watched two nights running, whatever the crew notes say, so a read that has changed without your remembering it is worth a second look. Cameras help less than you might hope, because they know the blind spots and you only catch them about half the time.",
  m_pirate:"One crewmate is working for a raiding dreadnought. Some nights they signal it, and every signal that goes unseen brings it a little closer, which you may be able to make out on the scanners. After somewhere between three and five signals it comes alongside and strips part of the hold. If you catch them in the act the count starts over and they lie low for a few nights, and since they don't mind being watched two nights running, it pays to move your attention around. On other nights they may do something shifty, such as loitering at the comms panel or keeping an eye on the navigator, but plenty of the crew do the same now and then for reasons of their own, so it proves nothing by itself. With cameras they still get a signal out about half the time, and now and then somebody perfectly innocent slips out of view as well.",
+ look:"Turns the ship into a felt scene, with the crew as enamel pins stuck onto it, stitched panels and a rounder font. It only changes how things look: the crew, the events and the scores are exactly the same, and it isn't part of the voyage code, so you and a friend can play the same voyage with different looks. You can switch it on or off at any time from the menu.",
  notes:"You can change your reads whenever you like. They're saved to the logbook each day, so you can look back at how your thinking changed."
 };
 const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker",sab:'Tampered with your records',signal:'Signalled the dreadnought',comms:'Loitered by the comms panel',charts:'Pored over the star charts',airlock:'Checked the airlock seals',eye:'Watched someone from the shadows'};
@@ -91,6 +112,11 @@ const dutyOf=id=>C.DUTIES.find(x=>x.id===id)||{};
 const dutyRef=(did,name)=>g.cfg.m.spec?esc(name):esc(dutyOf(did).desc||name);
 const GAIN={'-1':"It went badly.",'0':"It was done well enough.",'1':"It was done well.",'2':"It was done very well.",'3':"The work was superb."};
 
+// The look is a display preference, so it lives apart from cfg: it isn't in the voyage code or the best-score key.
+const LOOK_KEY='shipmates-v3-look';
+let look=(()=>{try{return localStorage.getItem(LOOK_KEY)==='felt'?'felt':'';}catch(e){return '';}})();
+function applyLook(){if(look)document.documentElement.setAttribute('data-look',look);else document.documentElement.removeAttribute('data-look');}
+applyLook();
 let cfg=S.cfgOf({mode:'voyage',level:1,depth:1,n:4});
 const MAL=[['sab','Saboteur','Tampers with your reads, your notes and the logbook behind your back.'],['pirate','Pirate','Quietly signals a raiding dreadnought, which strikes once it has heard enough.']];
 const MALNAME={sab:'saboteur',pirate:'pirate'};
@@ -186,7 +212,9 @@ function startView(){
   ${MODS.map(([k,name,desc])=>{const on=k==='secret'?cfg.depth===2:!!cfg.m[k],tk=k==='secret'?'depth':'m_'+k;return `<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${on}" ${k==='rumor'&&cfg.m.silent?'disabled':''}><b>${name}</b><br><span class="dim">${k==='rumor'&&cfg.m.silent?'Off while the crew is silent.':desc}</span></button>${q(tk)}</div>${tb(tk)}`;}).join('')}
   ${(()=>{const on=MAL.filter(([k])=>cfg.m[k]).map(x=>x[1]);return `<details id="mal" class="modgroup" ${malOpen?'open':''}><summary><b>Malicious intents</b> <span class="small dim">${on.length?on.join(' + '):'off'}</span></summary>
   <div class="h"><p class="small dim" style="margin:0">Someone aboard is working against you, which is best saved for when you already know your way around the ship.</p>${q('mal')}</div>${tb('mal')}
-  ${MAL.map(([k,name,desc])=>`<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${!!cfg.m[k]}"><b>${name}</b><br><span class="dim">${desc}</span></button>${q('m_'+k)}</div>${tb('m_'+k)}`).join('')}</details>`;})()}</div>
+  ${MAL.map(([k,name,desc])=>`<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${!!cfg.m[k]}"><b>${name}</b><br><span class="dim">${desc}</span></button>${q('m_'+k)}</div>${tb('m_'+k)}`).join('')}</details>`;})()}
+  <p class="small dim" style="margin:14px 0 0">Just for looks. This changes nothing about the game, and it has no best score of its own.</p>
+  <div class="h modrow"><button class="mt" data-act="look" aria-pressed="${!!look}"><b>Felt and enamel pins</b><br><span class="dim">A felt scene, with the crew as enamel pins.</span></button>${q('look')}</div>${tb('look')}</div>
   <div class="panel"><label for="seed" class="small dim" style="margin-top:0">Voyage code (blank for a new one)</label><input id="seed" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="random">
   <button class="go" data-act="start">Come aboard</button>
   ${sv&&sv.seed&&!sv.revealed?`<button class="go alt" data-act="resume">Resume ${esc(String(sv.seed).replace(/[^a-z0-9]/g,''))}-${esc(S.cfgCode(S.cfgOf(sv.cfg)))}</button>`:''}</div>`;
@@ -437,32 +465,63 @@ function render(top){
 
 // ---------- pixels ----------
 let frame=0;const demo=S.setup('demo',{n:4});
+const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bounce={};                              // crewmate id -> the frame they were just picked on, for a quick hop
+const pop=id=>{if(!still)bounce[id]=frame;};
 function paint(){
   if(!window.Sprites)return;
-  app.querySelectorAll('canvas[data-c]').forEach(cv=>{const c=byId(+cv.dataset.c);if(!c)return;const x=cv.getContext('2d');x.clearRect(0,0,18,26);x.drawImage(Sprites.sprite(c,0,cv.dataset.t==='1'),0,0);});
+  app.querySelectorAll('canvas[data-c]').forEach(cv=>{const c=byId(+cv.dataset.c);if(!c)return;const x=cv.getContext('2d');x.clearRect(0,0,18,26);x.drawImage(Sprites.sprite(c,0,cv.dataset.t==='1',look),0,0);});
   scene();
 }
+// The felt look is a baked backdrop (wall, window frame, space, floor, all with a bit of fuzz and stitching) that
+// scene() draws the stars, planet and crew onto. It is only built when it is first needed.
+let backdrop=null;
+function feltBackdrop(){
+  if(backdrop)return backdrop;
+  const cv=document.createElement('canvas');cv.width=180;cv.height=84;const b=cv.getContext('2d');
+  const R=(a,y,w,h,c)=>{b.fillStyle=c;b.fillRect(a,y,w,h);};
+  R(0,0,180,84,'#5b4a7d');
+  for(let i=0;i<180;i+=30)for(let y=2;y<64;y+=4)R(i,y,1,2,'rgba(255,240,210,.32)');          // wall seams, stitched
+  R(8,8,164,34,'#efe3c6');R(10,10,160,30,'#1f2347');R(0,66,180,18,'#8c5a6c');R(0,66,180,2,'#a8707f');
+  for(let i=9;i<171;i+=3){R(i,8,1,1,'#bfa874');R(i,41,1,1,'#bfa874');}                       // stitching round the window
+  for(let y=9;y<41;y+=3){R(8,y,1,1,'#bfa874');R(171,y,1,1,'#bfa874');}
+  for(let i=2;i<180;i+=6)R(i,71,3,1,'#f1dfc0');                                              // a running stitch along the floor
+  const hash=(x,y)=>{let h=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
+  for(let y=0;y<84;y++)for(let x=0;x<180;x++){const h=hash(x,y),sky=x>=10&&x<170&&y>=10&&y<40;   // fuzz, kept faint in the window so it doesn't read as stars
+    if(h<.07)R(x,y,1,1,sky?'rgba(255,255,255,.04)':'rgba(255,255,255,.10)');else if(h>.94)R(x,y,1,1,sky?'rgba(0,0,0,.10)':'rgba(0,0,0,.14)');}
+  return backdrop=cv;
+}
 function scene(){
-  const cv=document.getElementById('scene');if(!cv)return;const x=cv.getContext('2d'),game=view==='start'?demo:g,crew=game.crew;
+  const cv=document.getElementById('scene');if(!cv)return;const x=cv.getContext('2d'),game=view==='start'?demo:g,crew=game.crew,felt=look==='felt';
   const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h);};
-  R(0,0,180,84,'#2a3048');for(let i=0;i<180;i+=30){R(i,0,1,66,'#222840');R(i+2,3,1,1,'#4a5478');}
-  R(8,8,164,34,'#4a5478');R(10,10,160,30,'#07081a');
+  if(felt)x.drawImage(feltBackdrop(),0,0);
+  else{R(0,0,180,84,'#2a3048');for(let i=0;i<180;i+=30){R(i,0,1,66,'#222840');R(i+2,3,1,1,'#4a5478');}
+    R(8,8,164,34,'#4a5478');R(10,10,160,30,'#07081a');}
   const r=S.rng('stars'+game.seed),atPort=view==='port'||view==='portdone';
-  for(let i=0;i<46;i++){const sp=atPort?0:.15+r()*.6,sx=(r()*160+160-(frame*sp)%160)%160,sy=r()*30;R(10+Math.floor(sx),10+Math.floor(sy),sp>.55?2:1,1,sp>.5?'#fff6d8':'#7f88b8');}
-  if(atPort){R(60,14,60,22,'#59617f');R(64,18,52,14,'#3b4260');for(let i=0;i<5;i++)R(68+i*10,22,6,4,(frame>>3)%5===i?'#f2b24c':'#8f98bd');R(88,10,4,4,'#59617f');R(30,24,30,3,'#59617f');R(120,24,30,3,'#59617f');}
-  else{const total=game.cfg.mode==='endless'?S.PORT_EVERY:S.daysFor(game.cfg),near=view==='reveal'?1:((game.day-1)%total)/total,rad=Math.round(3+near*11),hue=['#c9785a','#5f9fb5','#8fb06a','#b48ac4'][Math.floor(r()*4)];
-    for(let dy=-rad;dy<=rad;dy++){const w=Math.floor(Math.sqrt(rad*rad-dy*dy)),yy=25+dy;if(yy>=10&&yy<40){R(142-w,yy,w*2,1,hue);R(142+Math.floor(w*.3),yy,Math.ceil(w*.7),1,'rgba(0,0,0,.35)');}}}
-  for(const i of [50,90,130])R(i,10,2,30,'#4a5478');
-  R(0,66,180,18,'#3b3a4e');R(0,66,180,2,'#5b5a74');for(let i=6;i<180;i+=22)R(i,74,10,1,'#2c2b3c');
+  for(let i=0;i<46;i++){const sp=atPort?0:.15+r()*.6,sx=(r()*160+160-(frame*sp)%160)%160,sy=r()*30,X=10+Math.floor(sx),Y=10+Math.floor(sy);
+    if(felt){if(sp>.55&&sy>=2&&sy<=28&&sx>=1&&sx<=158){R(X-1,Y,3,1,'#fff1b8');R(X,Y-1,1,3,'#fff1b8');}else R(X,Y,1,1,sp>.5?'#fff1b8':'#a9b0e6');}   // cross stitches for the bright ones
+    else R(X,Y,sp>.55?2:1,1,sp>.5?'#fff6d8':'#7f88b8');}
+  if(atPort){
+    if(felt){R(60,14,60,22,'#9f86c4');R(64,18,52,14,'#6c548f');for(let i=0;i<5;i++)R(68+i*10,22,6,4,(frame>>3)%5===i?'#ffd36a':'#d9c8ee');R(88,10,4,4,'#9f86c4');R(30,24,30,3,'#9f86c4');R(120,24,30,3,'#9f86c4');}
+    else{R(60,14,60,22,'#59617f');R(64,18,52,14,'#3b4260');for(let i=0;i<5;i++)R(68+i*10,22,6,4,(frame>>3)%5===i?'#f2b24c':'#8f98bd');R(88,10,4,4,'#59617f');R(30,24,30,3,'#59617f');R(120,24,30,3,'#59617f');}}
+  else{const total=game.cfg.mode==='endless'?S.PORT_EVERY:S.daysFor(game.cfg),near=view==='reveal'?1:((game.day-1)%total)/total,rad=Math.round(3+near*11),hue=(felt?['#e8866a','#6fb7c9','#9bc47a','#c29be0']:['#c9785a','#5f9fb5','#8fb06a','#b48ac4'])[Math.floor(r()*4)];
+    for(let dy=-rad;dy<=rad;dy++){const w=Math.floor(Math.sqrt(rad*rad-dy*dy)),yy=25+dy;if(yy>=10&&yy<40){R(142-w,yy,w*2,1,hue);R(142+Math.floor(w*.3),yy,Math.ceil(w*.7),1,'rgba(0,0,0,.35)');}}
+    if(felt){const n=Math.max(8,Math.round(rad*4));for(let k=0;k<n;k+=2){const a=k/n*Math.PI*2,px=142+Math.round(rad*Math.cos(a)),py=25+Math.round(rad*Math.sin(a));if(py>=10&&py<40)R(px,py,1,1,'#fff1d0');}}}   // the planet is stitched on
+  for(const i of [50,90,130]){if(felt){R(i,10,2,30,'#efe3c6');R(i+1,10,1,30,'#d6c7a2');}else R(i,10,2,30,'#4a5478');}
+  if(!felt){R(0,66,180,18,'#3b3a4e');R(0,66,180,2,'#5b5a74');for(let i=6;i<180;i+=22)R(i,74,10,1,'#2c2b3c');}
   const sp=Math.min(42,158/Math.max(1,crew.length-1)),x0=Math.round((180-(sp*(crew.length-1)+18))/2);
-  crew.forEach((c,i)=>{const px=Math.round(x0+i*sp),down=c.str<=0&&view!=='start',pose=Math.floor((frame+i*13)/24)%2;
+  crew.forEach((c,i)=>{const px=Math.round(x0+i*sp),down=c.str<=0&&view!=='start',tired=c.str<=2&&view!=='start';
+    // The hop: up when it is in the air, and squashed for a frame as they land. A crewmate who is laid up stays put.
+    const hp=still||down?{y:0,air:false}:Sprites.hop(i,frame,tired,bounce[c.id]),pose=hp.squash?1:hp.air?0:Math.floor((frame+i*13)/24)%2,lift=hp.y;
+    if(!down){
+      if(felt){x.globalAlpha=1-lift*.07;x.drawImage(Sprites.shadow(c,pose,tired,look),px+1+(lift>>1),44+(lift>>1));x.globalAlpha=1;}   // a pin's shadow slides away as it lifts off the felt
+      else{const sh=lift>1?2:0;R(px+3+sh/2,69,12-sh,1,'rgba(0,0,0,.35)');R(px+4+sh/2,70,10-sh,1,'rgba(0,0,0,.2)');}}
     if(view==='day'&&sel.watch.includes(c.id)){R(px+5,35,8,2,'#f2b24c');R(px+7,37,4,2,'#f2b24c');R(px+8,39,2,2,'#f2b24c');}
     if(view==='day'&&sel.who===c.id)R(px-1,70,20,2,'#5cc8b4');
-    if(down){R(px-4,60,26,10,'#15111c');R(px-3,61,24,8,'#6a5f80');x.drawImage(Sprites.sprite(c,0,true),0,0,18,11,px-3,52,18,11);}
-    else x.drawImage(Sprites.sprite(c,pose,c.str<=2&&view!=='start'),px,43);});
-  Sprites.cat(x,166-Math.abs((frame/4)%60-30)|0,74,frame);
+    if(down){R(px-4,60,26,10,felt?'#2a1a38':'#15111c');R(px-3,61,24,8,felt?'#9d7bb8':'#6a5f80');x.drawImage(Sprites.sprite(c,0,true,look),0,0,18,11,px-3,52,18,11);}
+    else x.drawImage(Sprites.sprite(c,pose,tired,look),px,43-lift);});
+  Sprites.cat(x,166-Math.abs((frame/4)%60-30)|0,74,frame,look);
 }
-const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(!still)setInterval(()=>{frame++;scene();},80);
 
 // ---------- input ----------
@@ -482,6 +541,7 @@ app.addEventListener('click',e=>{
   const a=b.dataset.act,i=+b.dataset.i;
   if(a==='tip'){const k=b.dataset.k;tips.has(k)?tips.delete(k):tips.add(k);render();return;}
   if(a==='mod'){const k=b.dataset.k;if(k==='secret')cfg.depth=cfg.depth===2?1:2;else{cfg.m=Object.assign({},cfg.m);cfg.m[k]=cfg.m[k]?0:1;}cfg=S.cfgOf(cfg);render();return;}
+  if(a==='look'){look=look?'':'felt';try{localStorage.setItem(LOOK_KEY,look||'pixel');}catch(e){}applyLook();render();return;}
   if(a==='cfg'){const k=b.dataset.k,v=b.dataset.v;cfg[k]=k==='mode'?v:+v;cfg=S.cfgOf(cfg);render();return;}
   if(a==='start'){const raw=document.getElementById('seed').value.toLowerCase().replace(/[^a-z0-9-]/g,'');const p=S.parseCode(raw);
     if(raw&&!p){app.querySelector('#seed').setCustomValidity('Use letters and numbers');return;}
@@ -491,7 +551,7 @@ app.addEventListener('click',e=>{
   if(a==='replay'){begin(g.seed,g.cfg);return;}
   if(a==='home'){if(g)cfg=S.cfgOf(g.cfg);view='start';render(true);return;}
   if(a==='choice'){sel.c=i;render();return;}
-  if(a==='who'){sel.who=sel.who===i?null:i;render();return;}
+  if(a==='who'){sel.who=sel.who===i?null:i;if(sel.who===i)pop(i);render();return;}
   if(a==='watch'){toggleWatch(i);render();return;}
   if(a==='ration'){sel.half=b.dataset.v==='1';render();return;}
   if(a==='end'){endDay();return;}
@@ -505,7 +565,7 @@ app.addEventListener('click',e=>{
   if(a==='reveal'){err=validate(g.crew);if(err){render();return;}revealed=true;finish();store.set();view='reveal';render(true);return;}
 });
 function toggleWatch(id){const c=byId(id);if(g.cfg.m.cam||!c||c.str<=0)return;const W=S.watchesFor(g.crew.length);
-  if(sel.watch.includes(id))sel.watch=sel.watch.filter(x=>x!==id);else{sel.watch.push(id);if(sel.watch.length>W)sel.watch.shift();}}
+  if(sel.watch.includes(id))sel.watch=sel.watch.filter(x=>x!==id);else{sel.watch.push(id);pop(id);if(sel.watch.length>W)sel.watch.shift();}}
 function endDay(){
   if(sel.c===null)return;
   const cu=S.today(g);if(cu.ev.ask&&!g.cfg.m.auto&&cu.ev.ch[sel.c][0].includes('{s}')&&sel.who===null)return;
