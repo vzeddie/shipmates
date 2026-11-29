@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to bump. Every push to main bumps the minor version.
+        type: choice
+        options: [minor, major]
+        default: minor
 
 permissions:
   contents: write
@@ -17,6 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version is worked out from the existing tags
+          fetch-tags: true
 
       - uses: actions/setup-node@v4
         with:
@@ -39,6 +48,28 @@ jobs:
           path: dist/shipmates.html
           if-no-files-found: error
 
+      # Every build gets the next version: the same major version with the minor bumped (v1.1, v1.2, ...).
+      # To start a new major version, run this workflow by hand and choose "major" (v1.7 -> v2.1).
+      - name: Work out the version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          v=$(.github/scripts/next-version.sh)
+          echo "Version: $v"
+          echo "tag=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/shipmates.html \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes "Built from ${GITHUB_SHA::7}. Download shipmates.html and open it in a browser. It's one file and needs no internet once downloaded." \
+            --latest=false
+
       # One stable link to the newest build:
       # https://github.com/<owner>/<repo>/releases/latest/download/shipmates.html
       - name: Publish as the latest release
@@ -48,6 +79,6 @@ jobs:
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest dist/shipmates.html \
             --target "$GITHUB_SHA" \
-            --title "Latest build" \
-            --notes "Built from ${GITHUB_SHA::7}. Download shipmates.html and open it in a browser. It's one file and needs no internet once downloaded." \
+            --title "Latest build (${{ steps.version.outputs.tag }})" \
+            --notes "Version ${{ steps.version.outputs.tag }}, built from ${GITHUB_SHA::7}. Download shipmates.html and open it in a browser. It's one file and needs no internet once downloaded." \
             --latest
