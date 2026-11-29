@@ -32,7 +32,7 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
   - *Show the specialist:* names each job and stars whoever fits it best. Without it you only get a description of the work and judge from everyone's job title
   - *Malicious intents* (a folded-away group on the settings screen, for players who know the ropes). Each one gives a crewmate a secret job on top of their drive. You can name your suspect in the crew notes, and the end screen lists everything they did:
     - *Saboteur:* some nights they change one of your reads, wipe a day of your captain's log, or rewrite an old night in the logbook so it looks like someone else did it. Watch them that night and you catch them and nothing changes. A read change you don't remember making shows up in the logbook
-    - *Pirate:* some nights they signal a raiding ship, and the scanners show it getting closer. After three signals raiders board and take a quarter of the stores. Catch them and the count starts over
+    - *Pirate:* they get three chances to signal a raiding dreadnought, which boards the same night and takes part of the stores. You can't catch them. If they see you watching they hold off for at least three nights, and they often act shifty while they wait (loitering by the comms panel, watching the navigator). Other crewmates do the same shifty things now and then for their own reasons, so it's never proof
 
 ## Voyage codes
 

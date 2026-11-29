@@ -83,16 +83,16 @@ const TIPS={
  m_blind:"The game keeps no records for you to look back on, not even the history in the crew notes. You have each day's report, your own notes, and your memory. Once the run ends, the full logbook opens up.",
  mal:"Extra trouble aboard, for when you know the ropes. Each one you turn on is a secret job for one crewmate, on top of their drive. Name who you suspect in the crew notes, and the end of the voyage tells you who it was and everything they did, caught or not.",
  m_sab:"One crewmate is out to muddle you. Some nights, instead of whatever they'd normally do, they get into your things: they change one of your reads, wipe a day of your captain's log, or rewrite an old night in the logbook so that it was somebody else who did it. If you're watching them that night you catch them, nothing changes, and they lie low for a few days. If you watch someone two nights running they behave. Keep an eye on your reads in the logbook: a change you don't remember making is a clue. With cameras they know the blind spots, so you only catch them half the time, and the cameras show someone slipping out of sight.",
- m_pirate:"One crewmate is signalling a raiding ship. Every night they get a signal off, the ship comes a little closer, and the morning report mentions what's showing on the scanners. After three signals, raiders board in the night and take a quarter of the stores. Catch the signaller in the act and you smash their lamp, which sets the raiders back to the beginning. Like the saboteur, they behave when they know you're watching, and with cameras they get past them half the time.",
+ m_pirate:"One crewmate is working for a raiding dreadnought. They get three chances to signal it, and each signal that goes unseen brings it alongside that same night to strip part of the hold. You can't catch them at it: if they see you watching, they hold off for at least three nights to play it safe, and they often do something shifty in the meantime, like loitering by the comms panel or watching the navigator. But other crewmates do those things too, now and then, for reasons of their own, so a shifty night proves nothing on its own. Cameras don't put them off, but on a raid night they'll have slipped out of view (and so, now and then, does somebody innocent).",
  notes:"You can change your reads whenever you like. They're saved to the logbook each day, so you can look back at how your thinking changed."
 };
-const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker",sab:'Tampered with your records',signal:'Signalled the raiders'};
+const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker",sab:'Tampered with your records',signal:'Signalled the dreadnought',comms:'Loitered by the comms panel',charts:'Pored over the star charts',airlock:'Checked the airlock seals',eye:'Watched someone from the shadows'};
 const dutyOf=id=>C.DUTIES.find(x=>x.id===id)||{};
 const dutyRef=(did,name)=>g.cfg.m.spec?esc(name):esc(dutyOf(did).desc||name);
 const GAIN={'-1':"It went badly.",'0':"It was done well enough.",'1':"It was done well.",'2':"It was done very well.",'3':"The work was superb."};
 
 let cfg=S.cfgOf({mode:'voyage',level:1,depth:1,n:4});
-const MAL=[['sab','Saboteur','Changes your reads, wipes your notes, rewrites the logbook.'],['pirate','Pirate','Signals a raiding ship that comes for your stores.']];
+const MAL=[['sab','Saboteur','Changes your reads, wipes your notes, rewrites the logbook.'],['pirate','Pirate','Three chances to call in a raiding dreadnought.']];
 const MALNAME={sab:'saboteur',pirate:'pirate'};
 const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Picked by lot','A random crewmate does every job and gets every favour or burden.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each job and stars whoever fits it best.']];
 const CALL=['Easy call','Some cost','Hard call','Brutal call'];
@@ -236,7 +236,6 @@ ${whoPanel}  <div class="panel"><div class="h"><h3>${cam?'Cameras tonight':'Watc
 }
 
 function caughtText(n){
-  if(n.mal==='pirate'){const v=(rep.mal||[]).find(x=>x.who===n.id);return 'Caught signalling. You smash the lamp'+(v&&v.beacon?', and whoever was out there will have to start again.':' before anyone answers.');}
   const e=hist[hist.length-1],x=(e&&e.x||[]).find(y=>y.stopped);
   return 'Caught in the act. They '+(x?malText(x).replace(/^was /,'were '):'were going through your things')+'. You put everything back, and they will lie low for a while.';
 }
@@ -364,9 +363,8 @@ function score(){let ok=0,tot=0;const add=(c,gs)=>{tot+=g.cfg.depth===2?2:1;if(g
 function malReveal(){const ks=malOn();if(!ks.length)return '';
   const xs=[];hist.forEach(e=>(e.x||[]).forEach(x=>xs.push(x)));let xi=0;
   const rows=[];g.mal.forEach(v=>{
-    if(v.type==='raid'){rows.push({k:'pirate',t:`<span class="coral">Raiders boarded and took ${v.loss} stores.</span>`,day:v.day});return;}
     const who=esc(nm(v.who)),tag=v.caught?' <b class="teal">Caught.</b>':'';
-    if(v.type==='pirate')rows.push({k:'pirate',day:v.day,t:`${who} signalled the raiders.${tag}`});
+    if(v.type==='pirate')rows.push({k:'pirate',day:v.day,t:v.held?`${who} meant to signal, saw you watching, and <b class="teal">held off</b>.`:`${who} signalled the dreadnought (${v.n} of 3). <span class="coral">It took ${v.loss} store${v.loss===1?"":"s"}.</span>`});
     else{const x=xs[xi++];rows.push({k:'sab',day:v.day,t:`${who} ${x?malText(x):'went through your things'}.${tag}`});}});
   return `<div class="panel"><h3>Malicious intents</h3>${ks.map(k=>{const who=everyone().filter(c=>c.mal===k),sus=gu(k)[0],hit=who.some(c=>String(c.id)===sus);
     const list=rows.filter(r=>r.k===k);
