@@ -34,15 +34,21 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
     - *Saboteur:* on some nights they get into your things instead of doing what they normally would. They might change one of your reads, wipe a day of your captain's log, or rewrite an old night in the logbook so that it looks like someone else did it. If you happen to be watching them that night you catch them and nothing changes, and a read that has changed without your remembering it shows up in the logbook as a clue. Neither persona cares whether you watched them the night before, whatever the crew notes say
     - *Pirate:* on some nights they signal a raiding dreadnought, and each signal that goes unseen brings it closer. After three to five it comes alongside and takes part of the stores. If you catch them signalling, the count starts over, so it pays to rotate who you watch. On other nights they may act shifty, loitering at the comms panel or keeping an eye on the navigator, but other crewmates do the same things now and then for their own reasons, so it is never proof
 
+## Looks
+
+*Felt and enamel pins* (at the bottom of the modifiers on the settings screen) is a look and not a rule. The ship becomes a felt scene with stitched seams, the crew and the cat become enamel pins with a dark metal edge, a glint, and gold, silver or rose gold detail at the neck and belt, and the panels and buttons are stitched and rounded. It changes nothing about the game: it isn't in the voyage code, it has no best score of its own, and you can switch it on or off at any time from the menu. It's saved in your browser and not with the run.
+
+Whichever look you use, the crew now hop. Each one has their own rhythm, now and then they do a quick double hop, someone worn out hops lower, and whoever you pick to watch or send gets a hop straight away. With *reduce motion* set in your system settings, nothing moves.
+
 ## Voyage codes
 
-Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><stores><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6knc`. The stores letter is blank for Easy, then `d` Medium, `k` Hard and `z` Impossible. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock, `o` no logbook, `p` show the specialist, `w` saboteur and `y` pirate. The same seed gives the same crew whatever the modifiers.
+Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><stores><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6knc`. The stores letter is blank for Easy, then `d` Medium, `k` Hard and `z` Impossible. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock, `o` no logbook, `p` show the specialist, `w` saboteur and `y` pirate. The same seed gives the same crew whatever the modifiers. The look isn't part of the code.
 
 ## Files
 
-- `index.html`: UI, views, tooltips, logbook
+- `index.html`: UI, views, tooltips, logbook, the scene, and the felt look's styles
 - `content.js`: drives, roles, events (including the pool of jobs) and responses
 - `engine.js`: seeded simulation, behaviour model, trust, ports
-- `sprites.js`: procedural pixel sprites
+- `sprites.js`: procedural sprites (pixel art and enamel pins, the cat included), and the crew's hop
 - `build.js`: bundles everything into one HTML file (no dependencies)
 - `.github/workflows/build.yml`: runs the build on every push to main
