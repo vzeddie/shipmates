@@ -1,0 +1,53 @@
+name: Build single-file game
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the source scripts parse
+        run: |
+          node --check content.js
+          node --check engine.js
+          node --check sprites.js
+          node --check build.js
+
+      # Inlines the scripts and fonts into dist/shipmates.html and checks the result.
+      - name: Build
+        run: node build.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shipmates
+          path: dist/shipmates.html
+          if-no-files-found: error
+
+      # One stable link to the newest build:
+      # https://github.com/<owner>/<repo>/releases/latest/download/shipmates.html
+      - name: Publish as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest dist/shipmates.html \
+            --target "$GITHUB_SHA" \
+            --title "Latest build" \
+            --notes "Built from ${GITHUB_SHA::7}. Download shipmates.html and open it in a browser. It's one file and needs no internet once downloaded." \
+            --latest

@@ -4,6 +4,11 @@ A pixel-art crew-psychology game where you captain a small ship and try to work 
 
 Open `index.html` in a browser. There's no build step and no dependencies, and it all runs client-side and saves progress to localStorage.
 
+## Download one file
+
+Every push to `main` builds `shipmates.html`, a single file with the scripts and fonts inlined, so it runs offline from anywhere. The newest build is always at
+[github.com/vzeddie/shipmates/releases/latest/download/shipmates.html](https://github.com/vzeddie/shipmates/releases/latest/download/shipmates.html), and each run also keeps it as a workflow artifact. To build it yourself, run `node build.js` (Node 18 or newer) and take `dist/shipmates.html`. Add `--no-fonts` to skip the font download.
+
 ## Settings
 
 - **Mode:** Voyage (20 or 30 days) or Endless (ports every 10 days, crew turnover, shrinking supplies)
@@ -33,3 +38,5 @@ Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level>
 - `content.js`: drives, roles, duties, events and responses
 - `engine.js`: seeded simulation, behaviour model, trust, ports
 - `sprites.js`: procedural pixel sprites
+- `build.js`: bundles everything into one HTML file (no dependencies)
+- `.github/workflows/build.yml`: runs the build on every push to main
