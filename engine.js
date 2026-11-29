@@ -322,11 +322,11 @@ function playDay(g,inp){
     let helped='';if(a.k==='helpx'){const x=by(a.to);if(x&&rd()<.6){x.str++;helped=x.name;}}
     asg.str=clamp(asg.str,0,MAXSTR);g.crew.forEach(c=>c.str=clamp(c.str,0,MAXSTR));
     g.stores=Math.max(0,g.stores+ex);
-    if(asg.id!==fogId)asg.dutyLog.push({day:d,name:duty.name,text:a.t,gain});
-    rep.duty={id:asg.id,name:duty.name,text:a.t,gain,match,fog:asg.id===fogId};
+    if(asg.id!==fogId)asg.dutyLog.push({day:d,did:duty.id,name:duty.name,text:a.t,gain});
+    rep.duty={id:asg.id,did:duty.id,name:duty.name,text:a.t,gain,match,fog:asg.id===fogId};
   }else{
     act.forEach(q=>{shown[q.id]=(shown[q.id]||0)+both(q,w=>P.k*(-.8*(w.mission||0)+.2*(w.self||0)));});
-    g.stores=Math.max(0,g.stores+sc(-1));rep.duty={none:true,name:duty.name};
+    g.stores=Math.max(0,g.stores+sc(-1));rep.duty={none:true,did:duty.id,name:duty.name};
   }
   rep.dutyStores=g.stores-s0;
 

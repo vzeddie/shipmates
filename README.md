@@ -27,7 +27,7 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
   - *Loyalty:* people notice who you favour, and the favourite gets bolder about who they are
   - *Mutiny clock:* once enough of the crew has stopped trusting you a countdown starts, and if it runs out the run ends (replaces the port mutiny check)
   - *No logbook:* no records to look back on until the run is over
-  - *Show the specialist:* stars whoever is best suited to the daily duty. Without it you work that out from the job and everyone's trade
+  - *Show the specialist:* names each duty and stars whoever fits it best. Without it you only get a description of the work and judge from everyone's job title
 
 ## Voyage codes
 

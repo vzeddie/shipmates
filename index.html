@@ -59,7 +59,7 @@ const TIPS={
  watch:"At night people do what they really want, because they think nobody is looking. You can watch one person a night, or two once the crew is six or more. If you watch the same person two nights in a row they'll notice, and they'll put on a show for you and trust you a little less.",
  strength:"Strength runs from 0 to 6. Tired people can't keep up an act, so the weaker someone gets, the more their real drive shows, even in public. At 0 they're laid up and can't do anything until they recover.",
  rations:"Full rations cost one store per person and can restore a little strength. Half rations cost half as much, but people may lose strength and goodwill. Hunger makes people drop the act.",
- duty:"There's one job a day, and someone whose trade fits it will do it better, so go by the job titles and what the work is. Whoever you pick gets tired, and the way they go about it, along with how the others react to your choice, can tell you something about them. If you leave the job undone it costs you stores.",
+ duty:"There's one job a day, and someone whose trade fits it will do it better, so work out who from the description of the work and everyone's job title. Whoever you pick gets tired, and the way they go about it, along with how the others react to your choice, can tell you something about them. If you leave the job undone it costs you stores.",
  mood:"Mood is how someone seems to feel about you, which is only what they let you see. Their real trust is hidden, and people who stop trusting you start looking after themselves.",
  reacts:"This is how people visibly take your decisions. Some of it is performed, so people tend to react the way their claimed drive would, mixed with how they really feel.",
  mode:"A voyage is a fixed trip, and at the end you name everyone's drive. In endless mode you dock every 10 days, and at each port one crewmate leaves (you name their drive before they go) and a stranger takes their place. Supplies shrink with every port, and the run ends when nobody can stand or most of the crew stops trusting you.",
@@ -77,15 +77,17 @@ const TIPS={
  m_rumor:"Now and then a crewmate tells you something about someone else, usually about what they do at night. Some of it is true and some of it isn't, and who tells the tale says something about them too. Rumours need talk, so Silent crew switches them off. At the end you find out which ones were true.",
  m_loyal:"People notice who you favour. Look after the same person again and again and the rest will notice, while the favourite gets bolder and shows more of who they are. People who care about fairness, standing or your approval take it worst.",
  m_clock:"When more than half the crew have stopped trusting you, a countdown appears at the top of the screen. If it runs out they take the ship and the run ends. It eases off whenever the mood improves. This replaces the usual mutiny check at ports.",
- m_spec:"Stars the crewmate best suited to the daily job and says so in the report when they do it. Without this you work it out yourself from the job and everyone's trade, and a duty nobody is trained for gives no hint at all.",
+ m_spec:"Gives the daily job its name, stars the crewmate best suited to it, and says so in the report when they do it. Without this you only get a description of the work and have to decide who fits from everyone's job title, and a job nobody is trained for gives no hint at all.",
  m_blind:"The game keeps no records for you to look back on, not even the history in the crew notes. You have each day's report, your own notes, and your memory. Once the run ends, the full logbook opens up.",
  notes:"You can change your reads whenever you like. They're saved to the logbook each day, so you can look back at how your thinking changed."
 };
 const ACTS={sleep:'Went to bed early',skim:'Took a ration for themselves',shift:'Worked late',ledger:'Went over the ledger',log:'Edited the duty log',ducts:'Explored the ducts',galley:'Sat up talking',note:'Left you a note',pry:'Prised parts loose',hold:'Spent time in the hold',give:'Gave away their supper',sit:'Sat up with someone',smuggle:'Took stores for someone',steal:"Ate someone's portion",locker:"Went through someone's locker"};
+const dutyOf=id=>C.DUTIES.find(x=>x.id===id)||{};
+const dutyRef=(did,name)=>g.cfg.m.spec?esc(name):esc(dutyOf(did).desc||name);
 const GAIN={'-1':"It went badly.",'0':"It was done well enough.",'1':"It was done well.",'2':"It was done very well.",'3':"The work was superb."};
 
 let cfg=S.cfgOf({mode:'voyage',level:1,depth:1,n:4});
-const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Duty by lot','A random crewmate gets the daily duty.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Marks who is best suited to each duty.']];
+const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Duty by lot','A random crewmate gets the daily duty.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each duty and stars whoever fits it best.']];
 const CALL=['Easy call','Some cost','Hard call','Brutal call'];
 let g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
 const tips=new Set();
@@ -191,6 +193,7 @@ function dayView(){
   const cur=S.today(g),ev=cur.ev,W=S.watchesFor(g.crew.length),fill=t=>t.replace(/\{s\}/g,nm(cur.s)).replace(/\{o\}/g,nm(cur.o));
   const duty=cur.duty,M=g.cfg.m,spec=M.spec?g.crew.find(c=>c.role.id===duty.role):null;
   const cam=!!M.cam,silent=!!M.silent,auto=!!M.auto,hardm=!!M.hard;
+  const dutyHead=`<div class="h"><h3>${M.spec?'Duty: '+esc(duty.name):'Duty'}</h3>${q('duty')}</div>${tb('duty')}<p>${esc(duty.desc)}</p>`;
   if(auto)sel.duty=cur.auto;
   const need=sel.c===null?'Choose a response first':sel.duty===null?"Decide today's duty":'';
   const watchTxt=sel.watch.length?sel.watch.map(id=>{const c=byId(id);return g.lastWatch.includes(id)?`<span class="coral">${esc(c.name)} caught you watching last night and will put on a show.</span>`:silent?`${esc(c.name)} is under your eye tonight.`:`${esc(c.name)} says: “${C.DRIVES[c.claim].claim}”`;}).join('<br>'):'Tap someone, or watch nobody.';
@@ -199,8 +202,8 @@ function dayView(){
   ${cur.fog>=0?`<p class="small coral" style="margin:8px 0 0">Fog today: you won't see what ${esc(nm(cur.fog))} does.</p>`:''}
   <div class="panel"><div class="row between"><h3 class="amber">${esc(ev.title)}</h3>${hardm?`<span class="tag">${CALL[S.weighEvent(ev)]}</span>`:''}</div><p>${esc(fill(ev.text))}</p>
   <div class="stack">${ev.ch.map((ch,i)=>silent&&ch[1].ask?'':`<button class="${hardm?'cw'+S.weighLevel(ch):''}" data-act="choice" data-i="${i}" aria-pressed="${sel.c===i}"><b>${esc(fill(ch[0]))}</b><br><span class="small dim">${esc(cost(ch,cur))}</span></button>`).join('')}</div>${hardm?'<p class="small dim" style="margin-bottom:0">Edge colour: <i class="sw" style="background:#5cc8b4"></i>free <i class="sw" style="background:#d9d05a"></i>a little <i class="sw" style="background:#e8803f"></i>costly <i class="sw" style="background:#e0524a"></i>brutal</p>':''}</div>
-${auto?`  <div class="panel"><div class="h"><h3>Duty: ${esc(duty.name)}</h3>${q('duty')}</div>${tb('duty')}
-  <p>Drawn by lot: <b>${esc(nm(cur.auto))}</b> does it today.${spec?` <span class="dim">(Specialist: ${esc(spec.name)})</span>`:''}</p></div>`:`  <div class="panel"><div class="h"><h3>Duty: ${esc(duty.name)}</h3>${q('duty')}</div>${tb('duty')}
+${auto?`  <div class="panel">${dutyHead}
+  <p>Drawn by lot: <b>${esc(nm(cur.auto))}</b> does it today.${spec?` <span class="dim">(Specialist: ${esc(spec.name)})</span>`:''}</p></div>`:`  <div class="panel">${dutyHead}
   ${M.spec?`<p class="small dim" style="margin-bottom:0">${spec?`Specialist: ${esc(spec.name)} ★`:"Nobody's specialty."}</p>`:''}
   <div class="stack two">${g.crew.map(c=>`<button data-act="duty" data-i="${c.id}" aria-pressed="${sel.duty===c.id}" ${c.str<=0?'disabled':''}><b>${esc(c.name)}${M.spec&&c.role.id===duty.role?' ★':''}</b><br><span class="dim" style="font-size:12px">${esc(c.role.name)}<br>${c.str<=0?'laid up':'strength '+c.str+' · done '+c.duties+(c.id===cur.fog?' · in the fog':'')}</span></button>`).join('')}
   <button data-act="duty" data-i="-1" aria-pressed="${sel.duty===-1}"><b>Leave it</b><br><span class="dim" style="font-size:12px">stores ${signed(S.scaleS(g,-1))}</span></button></div></div>`}
@@ -227,7 +230,7 @@ function reportView(){
   <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much of a reaction.</p>'}</div>
   <div class="panel"><h3>In front of you</h3>${rep.pub.map(p=>p.fog?`<p class="dim">${esc(c(p.id).name)} was lost in the fog.</p>`:line(p.id,p.text,p.quip&&!g.cfg.m.silent?`<div class="small dim">“${esc(p.quip)}”</div>`:'')).join('')||'<p class="dim">Everyone is laid up, so nobody does anything.</p>'}${rep.stakes>=2?'<p class="small dim">A call this heavy makes it hard to keep up an act.</p>':''}</div>
   ${rep.rumor?`<div class="panel"><h3>Word going round</h3>${line(rep.rumor.teller,rep.rumor.text)}</div>`:''}
-  <div class="panel"><h3>Duty: ${esc(d.name)}</h3>${dutyTxt}</div>
+  <div class="panel"><h3>${g.cfg.m.spec?'Duty: '+esc(d.name):'Duty'}</h3>${dutyTxt}</div>
   <div class="panel"><h3 class="teal">After lights out</h3>${g.cfg.m.cam?'<p class="small dim">The cameras caught everyone, and everyone knew.</p>':''}${nights}</div>
   <div class="panel"><h3>Morning count</h3><table>
   <tr><td>Stores yesterday</td><td>${rep.start}</td></tr><tr><td>Your decision</td><td>${signed(rep.evStores)}</td></tr><tr><td>Duty</td><td>${signed(rep.dutyStores)}</td></tr>
@@ -252,7 +255,7 @@ function historyOf(c){
   const li=(arr,f)=>arr.slice().reverse().map(f).join('')||'<li class="dim">Nothing yet.</li>';
   return `<details><summary>Seen at night (${c.seen.length})</summary><ul class="small">${li(c.seen,e=>`<li><span class="dim">Day ${e.day}:</span> ${esc(e.text)}${e.noticed&&!g.cfg.m.cam?' <span class="coral">(knew)</span>':''}</li>`)}</ul></details>
   <details><summary>Seen in the open (${c.pub.length})</summary><ul class="small">${li(c.pub,e=>`<li><span class="dim">Day ${e.day}, ${esc(e.title)}:</span> ${esc(e.text)}</li>`)}</ul></details>
-  <details><summary>On duty (${c.dutyLog.length})</summary><ul class="small">${li(c.dutyLog,e=>`<li><span class="dim">Day ${e.day}, ${esc(e.name)}:</span> ${esc(e.text)} ${GAIN[e.gain]}</li>`)}</ul></details>
+  <details><summary>On duty (${c.dutyLog.length})</summary><ul class="small">${li(c.dutyLog,e=>`<li><span class="dim">Day ${e.day}, on duty:</span> ${esc(e.text)} ${GAIN[e.gain]} <span class="dim">(${dutyRef(e.did,e.name)})</span></li>`)}</ul></details>
   <details><summary>Reactions to you (${c.reacts.length})</summary><ul class="small">${li(c.reacts,e=>`<li><span class="dim">Day ${e.day}:</span> ${esc(e.t)}</li>`)}</ul></details>`;
 }
 function notesView(call){
@@ -354,7 +357,7 @@ function logView(){
     return `<div class="panel ent"><div class="row between"><h3>Day ${r.day}</h3><span class="small dim">${esc(r.title)}</span></div>
     <p class="small dim">${esc(r.text)}</p>
     <p><span class="amber">You:</span> ${esc(r.choice)}. <span class="dim">${esc(r.outcome)}</span></p>
-    <p class="small"><b>Duty</b> (${esc(d.name)}): ${d.none?'left undone':esc(nm(d.id))+' '+esc(d.text)+' '+GAIN[d.gain]}</p>
+    <p class="small"><b>Duty</b> <span class="dim">(${dutyRef(d.did,d.name)})</span>: ${d.none?'left undone':esc(nm(d.id))+' '+esc(d.text)+' '+GAIN[d.gain]}</p>
     <p class="small"><b>Night:</b> ${nights||'you watched nobody'}</p>
     ${r.rumor?`<p class="small"><b>Word:</b> ${esc(nm(r.rumor.teller))} ${esc(r.rumor.text)}</p>`:''}
     ${(r.notes||[]).length?`<p class="small teal">${r.notes.map(esc).join(' ')}</p>`:''}

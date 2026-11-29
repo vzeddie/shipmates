@@ -62,16 +62,16 @@ const ROLES = [
   {id:'pilot', name:'Pilot', color:'#d8b440'}
 ];
 const DUTIES = [
-  {id:'coil', name:'Drive coil service', role:'engineer'},
-  {id:'galley', name:'Galley deep clean', role:'cook'},
-  {id:'med', name:'Medical inventory', role:'medic'},
-  {id:'chart', name:'Star chart update', role:'navigator'},
-  {id:'hull', name:'Hull patching', role:'deckhand'},
-  {id:'cargo', name:'Cargo hold audit', role:'quartermaster'},
-  {id:'array', name:'Comms array alignment', role:'signals'},
-  {id:'helm', name:'Helm calibration', role:'pilot'},
-  {id:'floors', name:'Scrubbing the floors', role:null},
-  {id:'filters', name:'Air filter swap', role:null}
+  {id:'coil', name:'Drive coil service', role:'engineer', desc:"The drive coil has been running hot and humming at the wrong pitch, and somebody needs to open it up and get it back in tune before it gives out."},
+  {id:'galley', name:'Galley deep clean', role:'cook', desc:"Weeks of grease have built up on the hobs and the extractor hoods, and the pantry shelves are overdue for a clear-out."},
+  {id:'med', name:'Medical inventory', role:'medic', desc:"The medical cabinet has gone untouched for a while. Everything in it needs counting, and anything past its date has to come out before somebody needs it."},
+  {id:'chart', name:'Star chart update', role:'navigator', desc:"The charts are a few days out of date and the drift is starting to add up, so our position needs working out again from the latest readings."},
+  {id:'hull', name:'Hull patching', role:'deckhand', desc:"A seam in the outer plating has started to weep, and it needs patching from outside before it gets worse."},
+  {id:'cargo', name:'Cargo hold audit', role:'quartermaster', desc:"The manifest and the shelves in the hold have stopped agreeing with each other, so everything needs counting and the books squaring up."},
+  {id:'array', name:'Comms array alignment', role:'signals', desc:"The antenna has drifted a little and messages are arriving broken, so it needs re-aiming and the signal testing."},
+  {id:'helm', name:'Helm calibration', role:'pilot', desc:"The steering has gone sluggish and pulls to one side, and the controls need testing and setting up again."},
+  {id:'floors', name:'Scrubbing the floors', role:null, desc:"The corridor floors are filthy and need a proper scrub, end to end."},
+  {id:'filters', name:'Air filter swap', role:null, desc:"The air filters are clogged and due to be swapped for fresh ones."}
 ];
 const N1 = ['Ad','Bel','Cas','Dar','Es','Fen','Gal','Hol','Iv','Jun','Kes','Lio','Mar','Nev','Os','Pim','Ren','Sab','Tov','Ul','Vey','Wen','Yar','Zo','Bri','Cor','Del','Ema','Fio','Han'];
 const N2 = ['a','an','ek','el','en','ia','in','is','o','or','ra','ric','ta','un','wyn','ka','li','mo'];
