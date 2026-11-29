@@ -3,7 +3,8 @@
 const C = root.ShipContent;
 const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10;
 const P = {sabP:.3, malCam:.6, malLay:4, pirP:.3, pirLay:3, sigMin:3, sigSpan:3, raidCut:.2, shady:.3, shadyW:.4, pirCam:.85, camSlip:.04,
-  clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:20.6, dd:[0,-1.9,-4.5,-7.3], honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
+  clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:20.6, dd:[0,-1.9,-4.5,-7.3], honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5,
+  regU:.9, regDrift:.985, regMax:5, contag:.04, depTrust:3.5, depGap:6, confTrust:5, selfConf:8, refuseTrust:3};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(key){let a=hash(String(key));return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -40,11 +41,13 @@ function secretShare(str,alone){return alone?Math.min(.65,.3+.08*(MAXSTR-str)):M
 function maskOf(str){return clamp(.16+.12*str,.25,.88);}
 function trueW(h,str){const w={},sh=h.s?secretShare(str,false):0;addW(w,C.DRIVES[h.p].w,1-sh);if(h.s)addW(w,C.DRIVES[h.s].w,sh);return w;}
 function effW(h,str,masked){const t=trueW(h,str);if(!masked)return t;const m=maskOf(str);return addW(addW({},t,1-m),C.DRIVES[h.claim].w,m);}
-const hOf=c=>({p:c.drive,s:c.secret,partner:c.partner,target:c.target,claim:c.claim});
+const hOf=c=>({p:c.drive,s:c.secret,partner:c.partner,target:c.target,claim:c.claim,reg:c.reg});
 function util(w,h,a,weak){
   let u=0;const f=a.f;
   for(const k in f){if(k!=='help'&&k!=='hurt'&&w[k])u+=w[k]*f[k];}
   if(a.to!==undefined){const help=f.help||0,hurt=f.hurt||0,wk=weak.includes(a.to);
+    if(h.reg)u+=P.regU*((h.reg[a.to]||0)/P.regMax)*(help-hurt);   // people look after friends and snipe at those they can't stand
+    if(w.temper)u+=w.temper*(hurt-.3*help);                         // short tempers when worn down
     if(w.care)u+=w.care*(help*(wk?1.6:.4)-hurt*(wk?1:.3));
     if(w.kin&&h.partner===a.to)u+=w.kin*2*(help-hurt);
     if(w.grudge&&h.target===a.to)u+=w.grudge*(2*hurt-help);}
@@ -55,17 +58,28 @@ function probs(acts,w,h,weak,beta){
   let t=0;const p=u.map((x,i)=>{const v=Math.exp(x-mx)*(acts[i].sh||1);t+=v;return v;});
   return p.map(v=>v/t);
 }
-function comps(h,str,masked){const k=masked===true?1:+masked||0,m=k?maskOf(str)*k:0;
-  const mk=d=>{const w=addW({},C.DRIVES[d].w,1-m);if(m)addW(w,C.DRIVES[h.claim].w,m);return w;};
-  if(!h.s)return [[1,mk(h.p)]];const s=secretShare(str,true)+(secretShare(str,false)-secretShare(str,true))*k;return [[1-s,mk(h.p)],[s,addW({},C.DRIVES[h.s].w,1)]];}
+// tm scales the act by how much they trust you (people who trust you stop performing; people who don't, guard
+// themselves), and x adds what their state does to them: defiance, a short temper, hunger.
+function comps(h,str,masked,tm,x){const k=masked===true?1:+masked||0,m=k?Math.min(.95,maskOf(str)*(tm||1))*k:0;
+  const fin=w=>{if(x)addW(w,x,1);return w;};
+  const mk=d=>{const w=addW({},C.DRIVES[d].w,1-m);if(m)addW(w,C.DRIVES[h.claim].w,m);return fin(w);};
+  if(!h.s)return [[1,mk(h.p)]];const s=secretShare(str,true)+(secretShare(str,false)-secretShare(str,true))*k;return [[1-s,mk(h.p)],[s,fin(addW({},C.DRIVES[h.s].w,1))]];}
 function mixProbs(acts,cs,h,weak,beta){let out=null;for(const [p,w] of cs){const q=probs(acts,w,h,weak,beta);if(!out)out=q.map(x=>x*p);else q.forEach((x,i)=>out[i]+=x*p);}return out;}
 function betaOf(o){if(o.beta)return o.beta;const k=o.masked===true?1:+o.masked||0;return o.kind==='night'?P.nb+(P.pb-P.nb)*k:P.pb;}
-function like(o,h){return Math.log(mixProbs(o.acts,comps(h,o.str,o.masked),h,o.weak,betaOf(o))[o.i]+1e-12);}
+function like(o,h){const hh=o.reg?Object.assign({},h,{reg:o.reg}):h;return Math.log(mixProbs(o.acts,comps(hh,o.str,o.masked,o.tm,o.x),hh,o.weak,betaOf(o))[o.i]+1e-12);}
 function weakOf(g,id){const o=g.crew.filter(c=>c.id!==id);if(!o.length)return[];const m=Math.min(...o.map(c=>c.str));return o.filter(c=>c.str===m).map(c=>c.id);}
 const defiance=c=>clamp((4-c.trust)/4,0,1);
-function genP(c,acts,masked,kind,weak,beta){const d=defiance(c),cs=comps(hOf(c),c.str,masked);
-  if(d>0&&(kind==='duty'||(kind==='night'&&!masked)))cs.forEach(([,w])=>{w.self=(w.self||0)+1.2*d;w.mission=(w.mission||0)-.6*d;w.approval=(w.approval||0)-.8*d;w.fair=(w.fair||0)-.3*d;});
-  return mixProbs(acts,cs,hOf(c),weak,beta);}
+const temperOf=c=>c.str>0&&c.str<=2?(3-c.str)/3:0;
+const trustMask=t=>clamp(1.25-.05*t,.75,1.25);
+function ctxOf(c,kind,masked){const x={},d=defiance(c);
+  // Someone who has stopped trusting you looks after themselves: on a job, alone at night, and (less) in front of you.
+  if(d>0&&(kind==='duty'||kind==='pub'||(kind==='night'&&!masked))){const m=kind==='pub'?.5:1;x.self=1.2*d*m;x.mission=-.6*d*m;x.approval=-.8*d*m;x.fair=-.3*d*m;}
+  const t=temperOf(c);if(t>0)x.temper=t;
+  if(kind==='night'&&c.str>0&&c.str<=2)x.self=(x.self||0)+.25*(3-c.str);   // the hungry think about food
+  return {x,tm:trustMask(c.trust)};}
+function genP(c,acts,masked,kind,weak,beta){const cx=ctxOf(c,kind,masked),cs=comps(hOf(c),c.str,masked,cx.tm,cx.x);
+  return {p:mixProbs(acts,cs,hOf(c),weak,beta),cx};}
+const regSnap=c=>Object.assign({},c.reg);
 
 // ---------- crew ----------
 function newPerson(g,r,role){
@@ -82,8 +96,26 @@ function newPerson(g,r,role){
   const qu=new Set(g.crew.map(c=>c.quirk)),ql=C.QUIRKS.filter(q=>!qu.has(q));
   return {id:g.nextId++,name,role,drive,secret,claim,partner:-1,target:-1,quirk:pick(r,ql.length?ql:C.QUIRKS),
     voice:least('voice',C.VOICES.length),hair:least('hair',9),style:least('style',8),acc:least('acc',7),skin:Math.floor(r()*6),wide:r()<.4?1:0,
-    str:5,trust:6,shown:6,duties:0,joined:g.day,out:{p:[],s:[]},rumored:[],pub:[],night:[],seen:[],reacts:[],said:[],dutyLog:[],obs:[]};
+    str:5,trust:6,shown:6,duties:0,joined:g.day,out:{p:[],s:[]},rumored:[],pub:[],night:[],seen:[],reacts:[],said:[],dutyLog:[],obs:[],
+    reg:{},knows:[],social:[],told:[],confided:0};
 }
+// Some people come aboard wary of a new captain, and some ready to like you. It is drawn from its own stream so the
+// crew itself is the same whatever else changes.
+function startTrust(g,c){const r=rng(g.seed+':trust:'+c.id+':'+g.port);c.trust=4.5+r()*2.5;}
+// How crewmates feel about each other. It starts as a little chemistry, coloured by their drives, and moves with
+// everything they see each other do.
+const COMPAT={fair:{profit:-.6,self:-.5,fair:.4},mission:{self:-.5,mission:.5},harmony:{harmony:.4,care:.3},care:{care:.3,harmony:.3},glory:{glory:-.7},profit:{profit:-.4,fair:-.5},curious:{curious:.4},self:{fair:-.3}};
+const has=(c,k)=>c.drive===k||c.secret===k;
+function setReg(g,a,b){const r=rng(g.seed+':reg:'+a.id+':'+b.id);let v=(r()-.5)*2;
+  const cp=COMPAT[a.drive];if(cp&&cp[b.drive])v+=cp[b.drive];
+  if(a.joined!==b.joined)v*=.5;                                     // newcomers start as strangers
+  a.reg[b.id]=clamp(v,-P.regMax,P.regMax);}
+function ensureReg(g){g.crew.forEach(a=>g.crew.forEach(b=>{if(a!==b&&a.reg[b.id]===undefined)setReg(g,a,b);}));
+  g.crew.forEach(c=>{if(has(c,'kin')&&c.partner>=0)c.reg[c.partner]=Math.max(c.reg[c.partner]||0,3);
+    if(has(c,'grudge')&&c.target>=0)c.reg[c.target]=Math.min(c.reg[c.target]||0,-3);});}
+const regOf=(a,b)=>a&&b&&a.reg[b.id]!==undefined?a.reg[b.id]:0;
+function addReg(a,b,v){if(!a||!b||a===b)return;a.reg[b.id]=clamp(regOf(a,b)+v,-P.regMax,P.regMax);}
+const mutual=(a,b)=>(regOf(a,b)+regOf(b,a))/2;
 function relate(g,r,c){
   const o=g.crew.filter(x=>x.id!==c.id),has=id=>o.some(x=>x.id===id);if(!o.length)return;
   if(!has(c.partner))c.partner=pick(r,o).id;
@@ -91,10 +123,11 @@ function relate(g,r,c){
 }
 function setup(seed,cfg){
   cfg=cfgOf(cfg);seed=String(seed);
-  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],mal:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null};
+  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],mal:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null,lastDep:-99,bread:0};
   const r=rng(seed+':crew:'+baseCode(cfg));
   shuffle(r,C.ROLES).slice(0,cfg.n).forEach(role=>g.crew.push(newPerson(g,r,role)));
   g.crew.forEach(c=>relate(g,r,c));
+  g.crew.forEach(c=>startTrust(g,c));ensureReg(g);
   // Malicious intents: drawn from their own stream, so the crew is the same whatever the modifiers.
   if(cfg.m.sab||cfg.m.pirate){const pool=shuffle(rng(seed+':mal'),g.crew);let i=0;if(cfg.m.sab)pool[i++].mal='sab';if(cfg.m.pirate)pool[i++].mal='pirate';}
   const r2=rng(seed+':ship');
@@ -105,22 +138,44 @@ function setup(seed,cfg){
 const byId=(g,id)=>g.crew.find(c=>c.id===id)||g.gone.find(c=>c.id===id);
 
 // ---------- today ----------
+function worstPair(act){let best=null,bv=1e9;
+  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const v=mutual(act[i],act[j]);if(v<bv){bv=v;best=[act[i],act[j]];}}
+  return best?{a:best[0],b:best[1],v:bv}:null;}
+// Who speaks for the discontented: someone with something to prove, or a sense of what's fair, and a real grievance.
+function spokesperson(r,list){let best=null,bv=-1e9;list.forEach(c=>{const w=trueW(hOf(c),c.str);
+  const v=1.2*(w.glory||0)+(w.fair||0)+.6*(w.harmony||0)+.3*(w.mission||0)-.8*(w.self||0)-(w.hide||0)+.3*(P.depTrust-c.trust)+r()*.5;if(v>bv){bv=v;best=c;}});return best;}
 function today(g){
   if(g.cur&&g.cur.day===g.day&&g.cur.port===g.port)return g.cur;
   const act=g.crew.filter(c=>c.str>0),pool=act.length?act:g.crew,r=rng(g.seed+':today:'+g.day);
+  const fog=g.cfg.m.fog&&act.length>1?pick(rng(g.seed+':fog:'+g.day+':'+g.port),act).id:-1;
+  // When enough of the crew has lost faith in you, they send someone to say so, whatever else was going to happen today.
+  const griev=act.filter(c=>c.trust<=P.depTrust);
+  if(g.day>=3&&act.length>=3&&griev.length>=Math.max(2,Math.ceil(act.length/3))&&g.day-g.lastDep>=P.depGap){
+    const sp=spokesperson(r,griev);return g.cur={day:g.day,port:g.port,ev:C.DEPUTATION,s:sp.id,o:-1,fog,griev:griev.map(c=>c.id)};}
   const L=C.EVENTS.length,cyc=Math.floor((g.day-1)/L),order=shuffle(rng(g.seed+':ord:'+cyc),[...Array(L).keys()]);
-  const fits=ev=>ev.subj===2?act.length>=2:ev.subj===1?act.length>=1:true;
+  const wp=worstPair(act);
+  const fits=ev=>ev.id==='feud'?!!(wp&&wp.v<=-1.5):ev.subj===2?act.length>=2:ev.subj===1?act.length>=1:true;
   let ev=null;for(let t=0;t<L;t++){const e=C.EVENTS[order[((g.day-1)%L+t)%L]];if(fits(e)){ev=e;break;}}
   let s=pick(r,pool).id,o=-1;
   if(ev.subj===2){o=pick(r,pool.filter(c=>c.id!==s)).id;}
+  const wl=(arr,f)=>wpick(r,arr,arr.map(f));
+  // Some events land on whoever the state of the ship points to.
+  if(ev.id==='fever'||ev.id==='hand')s=wl(pool,c=>1+.7*(MAXSTR-c.str)).id;                       // the worn-out get ill and careless
+  if(ev.id==='medicine'&&pool.length>=2){const a=wl(pool,c=>1+.8*(MAXSTR-c.str));s=a.id;o=wl(pool.filter(c=>c!==a),c=>1+.8*(MAXSTR-c.str)).id;}
+  if(ev.id==='argument')s=wl(pool,c=>1+3*temperOf(c)+Math.max(0,-Math.min(0,...pool.filter(x=>x!==c).map(x=>regOf(c,x))))/1.5).id;
+  if((ev.id==='feud'||(ev.id==='brawl'&&r()<.75))&&wp&&wp.v<=-1){const sw=r()<.5;s=(sw?wp.a:wp.b).id;o=(sw?wp.b:wp.a).id;}
+  if(ev.id==='credit'){const best=pool.map(c=>[c,c.dutyLog.filter(x=>x.gain>=1&&x.day>=g.day-8).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);if(best.length)s=best[0][0].id;}
   if(ev.id==='accuse'){
+    // A crewmate who saw a theft speaks up, unless the thief is a friend; failing that, someone with a grudge or a dislike.
+    const wit=[];act.forEach(w=>w.knows.filter(k=>k.day>=g.day-6&&['skim','steal','smuggle'].includes(k.k)&&act.some(x=>x.id===k.who)&&regOf(w,byId(g,k.who))<2).forEach(k=>wit.push([w,k.who])));
     const holders=act.filter(c=>(c.drive==='grudge'||c.secret==='grudge')&&act.some(x=>x.id===c.target));
     const sk=act.filter(c=>c.night.slice(-7).some(e=>e.k==='skim'||e.k==='steal'));
-    if(holders.length&&r()<.6){const h=pick(r,holders);s=h.id;o=h.target;}
-    else if(sk.length){o=pick(r,sk).id;s=pick(r,act.filter(x=>x.id!==o)).id;}
+    if(wit.length&&r()<.7){const [w,t]=pick(r,wit);s=w.id;o=t;}
+    else if(holders.length&&r()<.6){const h=pick(r,holders);s=h.id;o=h.target;}
+    else if(sk.length){o=pick(r,sk).id;s=wl(act.filter(x=>x.id!==o),x=>1+Math.max(0,-regOf(x,byId(g,o)))).id;}
+    else if(wp&&wp.v<-1){s=wp.a.id;o=wp.b.id;}
   }
   if(!ev.subj)s=-1;
-  const fog=g.cfg.m.fog&&act.length>1?pick(rng(g.seed+':fog:'+g.day+':'+g.port),act).id:-1;
   return g.cur={day:g.day,port:g.port,ev,s,o,fog};
 }
 function fillT(g,t,cur){const n=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'';};return t.replace(/\{s\}/g,n(cur.s)).replace(/\{o\}/g,n(cur.o));}
@@ -132,7 +187,7 @@ function pubActs(g,q,cur){
   ev.r.forEach(([t,f,to,fl],j)=>{
     if(to==='x'){ // aimed at any one of the others: one act per person, so the text names them
       const ff={};let keep=false;
-      for(const k in f){if(k==='help'){ff.help=f.help;keep=true;}else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}}
+      for(const k in f){if(k==='help'||k==='hurt'){ff[k]=f[k];keep=true;}else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}}
       if(keep)others0.forEach(o=>out.push({k:'r'+j,f:ff,to:o.id,sh:sh0,t:t.replace(/\{x\}/g,o.name),v:fl==='v',w:fl==='w'}));
       return;}
     const tid=to==='s'?cur.s:to==='o'?cur.o:undefined;
@@ -140,7 +195,7 @@ function pubActs(g,q,cur){
     const ff={};let keep=false;
     for(const k in f){
       if(k==='help'){ff.help=f.help;keep=true;}
-      else if(k==='hurt'){if(D.has('grudge')){ff.hurt=f.hurt;keep=true;}}
+      else if(k==='hurt'){ff.hurt=f.hurt;keep=true;}
       else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}
     }
     if(!keep)return;
@@ -152,7 +207,7 @@ function pubActs(g,q,cur){
   const others=g.crew.filter(o=>o.id!==q.id),sh=1/Math.max(1,others.length);
   others.forEach(o=>{
     out.push({k:'hx',to:o.id,sh,f:D.has('harmony')?{help:1,harmony:.3}:{help:1},t:C.HELP_X[vi].replace('{x}',o.name)});
-    if(D.has('grudge'))out.push({k:'ux',to:o.id,sh,f:{hurt:.9},t:C.HURT_X[vi].replace('{x}',o.name)});
+    out.push({k:'ux',to:o.id,sh,f:{hurt:.9},t:C.HURT_X[vi].replace('{x}',o.name)});
   });
   return out;
 }
@@ -169,6 +224,11 @@ function nightActs(g,c){
   if(L>=3){a.push({k:'note',f:{approval:1.7,fair:.4,glory:.3},t:'leaves a note on your chair.'});
     a.push({k:'pry',f:{profit:1.7,curious:.6,mission:-1},t:'prises something loose in the engine bay.'});
     a.push({k:'hold',f:{hide:1.8,profit:.6,curious:.4},t:'spends a long time in the cargo hold.'});}
+  // The work of their own trade, if they have the legs for it.
+  const T=C.TRADE[c.role.id];
+  if(T&&c.str>=2){if(T.help){const w=weakOf(g,c.id).map(id=>byId(g,id)).filter(Boolean),x=w[0];
+      if(x)a.push({k:'trade',to:x.id,f:Object.assign({help:T.help},T.f),t:T.t.replace('{x}',x.name)});}
+    else a.push({k:'trade',f:T.f,t:T.t});}
   // With a pirate aboard there are a few more things to do at night that look shifty, whoever does them.
   if(g.cfg.m.pirate){const sh=P.shadyW;
     a.push({k:'comms',sh,f:{curious:1,hide:.7,self:-.3},t:'lingers at the comms panel long after everyone else has turned in.'});
@@ -196,6 +256,7 @@ function dutyActs(g,c,duty,avg){
   if(L>=3){a.push({k:'report',f:{approval:1.7,mission:.3},q:1,t:'does it, then reports back to you in detail.'});
     a.push({k:'pocket',f:{profit:1.7,self:.4,fair:-.8},q:1,t:'does it, and keeps a spare part.'});
     a.push({k:'alone',f:{hide:1.7,self:.3},q:1,t:duty.id==='cargo'?"does it, and won't let anyone else into the hold.":'insists on doing it alone, hatch shut.'});}
+  if(c.trust<P.refuseTrust)a.push({k:'refuse',f:{self:1.5,fair:.5,hide:.2,mission:-1,approval:-1.5},q:null,t:'flatly refuses, and walks off.'});
   others.forEach(o=>{
     a.push({k:'helpx',to:o.id,sh,f:{help:1},q:1,t:'does it, then takes on '+o.name+"'s chores too."});
     if(L>=2)a.push({k:'blame',to:o.id,sh,f:{hurt:1},q:1,t:'does it, and blames '+o.name+' for the state it was in.'});
@@ -207,7 +268,7 @@ function dutyActs(g,c,duty,avg){
 function rel(q,h,w,x,v,sign,weak){
   if(x===undefined||x<0)return 0;
   if(q.id===x)return sign*v*(.8+.8*(w.self||0));
-  return sign*v*(2*(w.kin||0)*(h.partner===x?1:0)-1.5*(w.grudge||0)*(h.target===x?1:0)+(w.care||0)*(weak.includes(x)?1:.3));
+  return sign*v*(2*(w.kin||0)*(h.partner===x?1:0)-1.5*(w.grudge||0)*(h.target===x?1:0)+(w.care||0)*(weak.includes(x)?1:.3)+.8*((h.reg&&h.reg[x])||0)/P.regMax);
 }
 function tagDelta(q,h,w,tags,cur,weak){
   let d=0;
@@ -228,6 +289,7 @@ function assignDelta(q,asg,w,h,weak,avg){
   if(h.partner===asg.id)d-=(w.kin||0)*(asg.str<=2?1.5:.4);
   if(h.target===asg.id)d+=(w.grudge||0)*.9;
   if(weak.includes(asg.id)&&asg.str<=3)d-=.8*(w.care||0);
+  d-=.4*((h.reg&&h.reg[asg.id])||0)/P.regMax*(asg.str<=2?1:.4);   // nobody likes watching a friend sent out worn down
   return P.k*d;
 }
 
@@ -235,11 +297,37 @@ function assignDelta(q,asg,w,h,weak,avg){
 const TRUTH={self:.55,kin:.6,mission:.75,fair:.85,glory:.5,care:.7,curious:.75,grudge:.5,harmony:.8,profit:.5,hide:.3,approval:.6};
 function truthP(t,x){let p=TRUTH[t.drive];if(t.secret){const sh=secretShare(t.str,false);p=p*(1-sh)+TRUTH[t.secret]*sh;}
   if(t.target===x.id&&(t.drive==='grudge'||t.secret==='grudge'))p=.15;
-  if(t.partner===x.id&&(t.drive==='kin'||t.secret==='kin'))p=.25;return p;}
+  if(t.partner===x.id&&(t.drive==='kin'||t.secret==='kin'))p=.25;
+  const rg=regOf(t,x);if(rg<=-2.5)p*=.6;else if(rg>=2.5)p*=.8;
+  return clamp(p*clamp(.55+t.trust/10,.55,1.1),.05,.95);}
 function leaderOf(g){const e=Object.keys(g.fav).map(k=>[+k,g.fav[k]]).filter(([k])=>g.crew.some(c=>c.id===k)).sort((a,b)=>b[1]-a[1]);
   if(!e.length)return null;const top=e[0][1],next=e[1]?e[1][1]:0;
   return top>=P.favTop&&top-next>=P.favLead?{id:e[0][0],lead:clamp((top-next)/2.5,.3,1)}:null;}
 function scaleS(g,v){const K=g.crew.length/4,mult=g.cfg.mode==='endless'?1+P.ramp*g.port:1;return v<0?-Math.round(-v*K*mult):Math.round(v*K);}
+// ---------- how crewmates come to feel about each other ----------
+// People warm to those who act on what they value themselves, cool on those who grab more than their share, and
+// take it badly when somebody is cruel to a person they care about.
+const CLASH={fair:{self:-.5,profit:-.3},mission:{self:-.5},glory:{glory:-.3},care:{self:-.2}};
+function regFromAct(g,actor,a,watchers){
+  const f=a.f||{},help=f.help||0,hurt=f.hurt||0,tgt=a.to!==undefined?byId(g,a.to):null;
+  if(tgt&&tgt!==actor&&tgt.str>0)addReg(tgt,actor,.5*help-.8*hurt);
+  watchers.forEach(q=>{if(q===actor||q===tgt)return;const w=trueW(hOf(q),q.str);let v=0;
+    for(const k in f)if(k!=='help'&&k!=='hurt')v+=(w[k]||0)*f[k];
+    for(const k in CLASH)if(w[k])for(const j in CLASH[k])v+=w[k]*CLASH[k][j]*(f[j]||0);
+    if(tgt&&hurt&&!(has(q,'grudge')&&q.target===tgt.id))v-=hurt*(1.2*(w.care||0)+(w.harmony||0)+.4*Math.max(0,regOf(q,tgt)));
+    if(tgt&&help)v+=help*(.4*(w.care||0)+.3*(w.harmony||0)+.3*Math.max(0,regOf(q,tgt)));
+    addReg(q,actor,clamp(v*.04,-.15,.15));});
+}
+// Something done at night that somebody else happened to see.
+const SEEN={skim:.2,smuggle:.2,steal:.3,pry:.15,locker:.15,give:.3,signal:.1,sab:.1};
+const SPOT={galley:1.5,ledger:1.4,shift:.6,log:.8,ducts:1,note:.6,hold:1,sit:.9,give:.8,smuggle:1,steal:1,skim:1,locker:.8,pry:.7,comms:1,charts:.8,airlock:1.2,eye:1.5,signal:.3,sab:.3};
+function witReact(w,e){const wt=trueW(hOf(w),w.str),c=e.c;let v=0;
+  if(['skim','smuggle','steal','pry'].includes(e.k)){if(e.to===w.id)return;v=-(.6*(wt.fair||0)+.5*(wt.mission||0)+.2)+(regOf(w,c)>=2?.4:0);}
+  else if(e.k==='give')v=.5*(wt.care||0)+.3*(wt.harmony||0)+.2;
+  else if(e.k==='locker')v=-.5;
+  else v=-.8;
+  addReg(w,c,v);}
+
 // ---------- a day ----------
 function playDay(g,inp){
   const cur=today(g),ev=cur.ev,ci=clamp(inp.c|0,0,ev.ch.length-1),ch=ev.ch[ci],d=g.day,n=g.crew.length,K=n/4;
@@ -251,11 +339,12 @@ function playDay(g,inp){
   const R=k=>rng(g.seed+':'+d+':'+g.port+':'+k);
   const sc=v=>scaleS(g,v);
   const by=id=>g.crew.find(c=>c.id===id);
+  const nm=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'someone';};
   const before={};g.crew.forEach(c=>before[c.id]=c.str);
   const rep={day:d,title:ev.title,text:fillT(g,ev.text,cur),choice:fillT(g,ch[0],cur),outcome:fillT(g,ch[2],cur),
     s:cur.s,o:cur.o,pub:[],reacts:[],duty:null,night:[],lines:[],obs:[],start:g.stores,half:!!inp.half,watch:(inp.watch||[]).slice()};
   const act=g.crew.filter(c=>c.str>0),shown={},M=g.cfg.m,fogId=cur.fog;
-  rep.rumor=null;rep.fog=fogId;rep.notes=[];
+  rep.rumor=null;rep.fog=fogId;rep.notes=[];rep.social=[];rep.conf=[];rep.ev=ev.id;
   const lvl=weighLevel(ch),stk=M.stakes?Math.max(.3,1-.22*lvl):1,pubBeta=P.pb+(M.stakes?.12*lvl:0),lead0=M.loyal?leaderOf(g):null;
   rep.stakes=M.stakes?lvl:0;
   const tr=(q,dt,ds)=>{q.trust=clamp(q.trust+dt,0,10);q.shown=clamp(q.shown+ds,0,10);};
@@ -269,13 +358,14 @@ function playDay(g,inp){
   const resp={};
   act.forEach(q=>{
     const acts=pubActs(g,q,cur),weak=weakOf(g,q.id),h=hOf(q),kk=stk*(lead0&&lead0.id===q.id?.5:1),mk=kk>=1?true:kk;
-    const i=sample(R('pub'+q.id),genP(q,acts,mk,'pub',weak,pubBeta)),a=acts[i];
-    const o={who:q.id,day:d,kind:'pub',acts,i,str:q.str,masked:mk,weak,text:a.t,title:ev.title};if(M.stakes)o.beta=pubBeta;
+    const gp=genP(q,acts,mk,'pub',weak,pubBeta),i=sample(R('pub'+q.id),gp.p),a=acts[i];
+    const o={who:q.id,day:d,kind:'pub',acts,i,str:q.str,masked:mk,weak,text:a.t,title:ev.title,tm:gp.cx.tm,x:gp.cx.x,reg:regSnap(q)};if(M.stakes)o.beta=pubBeta;
     const rq=R('quip'+q.id),quip=rq()<.18?pick(rq,C.VOICES[q.voice]):'';
     if(q.id===fogId)rep.pub.push({id:q.id,text:null,fog:true});
     else{q.obs.push(o);rep.obs.push(o);q.pub.push({day:d,title:ev.title,text:a.t});rep.pub.push({id:q.id,text:a.t,quip});}
     resp[q.id]=a;
   });
+  act.forEach(q=>{if(resp[q.id])regFromAct(g,q,resp[q.id],act);});
 
   // 2b. Word goes round
   if(M.rumor&&!M.silent&&act.length&&g.crew.length>1){const rr=R('rumor');
@@ -283,7 +373,7 @@ function playDay(g,inp){
       if(sub){const ok=rr()<truthP(tell,sub),recent=sub.night.slice(-6);let a=null;
         if(ok){const ok2=recent.filter(e=>e.to!==tell.id),pool=ok2.filter(e=>e.k!=='sleep'),src=pool.length?pool:ok2;a=src.length?src[Math.floor(rr()*src.length)]:null;}
         else{const used=new Set(recent.map(e=>e.k));let alts=nightActs(g,sub).filter(x=>!used.has(x.k)&&x.to!==tell.id);
-          const smear=(tell.drive==='grudge'||tell.secret==='grudge')&&tell.target===sub.id,praise=(tell.drive==='kin'||tell.secret==='kin')&&tell.partner===sub.id;
+          const smear=((tell.drive==='grudge'||tell.secret==='grudge')&&tell.target===sub.id)||regOf(tell,sub)<=-2,praise=((tell.drive==='kin'||tell.secret==='kin')&&tell.partner===sub.id)||regOf(tell,sub)>=2;
           const pref=alts.filter(x=>smear?['skim','steal','pry','log'].includes(x.k):praise?['give','sit','shift'].includes(x.k):true);
           if(pref.length)alts=pref;a=alts.length?alts[Math.floor(rr()*alts.length)]:null;}
         if(a){const lead=['heard that','says','mentions, quietly, that'][Math.floor(rr()*3)],txt=lead+' '+sub.name+' '+(a.text||a.t).replace(/\.$/,'')+'.';
@@ -325,6 +415,25 @@ function playDay(g,inp){
   if(fx.wager){const r=R('wager'),ws=act.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(act.length?pick(r,act):null);
     const rest=win?act.filter(c=>c.id!==win.id):[];
     if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='The game runs late. '+win.name+" wins, and "+lose.name+" is out tomorrow's ration.";}}
+  // Being singled out by the captain makes some people jealous.
+  const tg0=ch[3]||[],envy=x=>act.forEach(q=>{if(q===x)return;const w=trueW(hOf(q),q.str);addReg(q,x,-.5*(w.fair||0)-.4*(w.glory||0)+(regOf(q,x)>=2?.2:0));});
+  if(s&&(tg0.includes('favorS')||tg0.includes('grantS')||tg0.includes('creditS')))envy(s);
+  if(o&&tg0.includes('favorO'))envy(o);
+  // A deputation: what you do with it lands hardest on the ones who sent it.
+  if(fx.griev){const gl=(cur.griev||[]).map(by).filter(c=>c&&c.str>0),adj=(q,v)=>tr(q,v,v*.6);
+    if(fx.griev==='yield'){gl.forEach(q=>adj(q,1.1));act.forEach(q=>{if(!gl.includes(q))adj(q,.2);});}
+    else if(fx.griev==='listen')gl.forEach(q=>{const w=trueW(hOf(q),q.str);adj(q,.2+.5*((w.fair||0)+(w.harmony||0))-.3*(w.self||0));});
+    else if(fx.griev==='dismiss'){gl.forEach(q=>adj(q,-.6));if(s)adj(s,-.5);}
+    else if(fx.griev==='punish'){gl.forEach(q=>adj(q,-1));act.forEach(q=>{if(q===s)return;if(regOf(q,s)>=2)adj(q,-.6);if(!gl.includes(q)){const w=trueW(hOf(q),q.str);adj(q,.3*((w.mission||0)+(w.approval||0)));}});}}
+  if(ev.id==='deputation')g.lastDep=d;
+  // Bad blood: whether two people patch it up depends on who they are and how far gone it is.
+  if(fx.pair&&s&&o){
+    if(fx.pair==='together'){const ws=trueW(hOf(s),s.str),wo=trueW(hOf(o),o.str),gr=(has(s,'grudge')&&s.target===o.id)||(has(o,'grudge')&&o.target===s.id);
+      const pp=clamp(.4+.08*mutual(s,o)+.3*((ws.harmony||0)+(wo.harmony||0))+.15*((ws.care||0)+(wo.care||0))-.15*(temperOf(s)+temperOf(o))-(gr?.3:0),.1,.85);
+      if(R('pair')()<pp){addReg(s,o,2.5);addReg(o,s,2.5);rep.outcome+=' By the end of the shift they are talking again, a little stiffly.';}
+      else{s.str--;o.str--;addReg(s,o,-1);addReg(o,s,-1);rep.outcome+=' It ends with a split lip and a bent spanner, and they are both the worse for it.';}}
+    else if(fx.pair==='apart'){addReg(s,o,.6);addReg(o,s,.6);}
+    else if(fx.pair==='s'){addReg(o,s,-1.2);addReg(s,o,-.3);}}
   if(M.loyal){const tg=ch[3]||[],bump=(id,v)=>{g.fav[id]=(g.fav[id]||0)+v;};
     if(s){let v=(fx.sub||0)*.5;if(tg.includes('creditS'))v+=1;if(tg.includes('praiseS'))v+=.8;if(tg.includes('grantS'))v+=.8;if(tg.includes('refuseS'))v-=.6;if(tg.includes('warnS'))v-=.8;bump(s.id,v);}
     if(o)bump(o.id,(fx.obj||0)*.5);}
@@ -338,18 +447,28 @@ function playDay(g,inp){
     const avg=g.crew.reduce((x,c)=>x+c.duties,0)/n;
     act.forEach(q=>{const weak=weakOf(g,q.id);shown[q.id]=(shown[q.id]||0)+both(q,(w,h)=>assignDelta(q,asg,w,h,weak,avg));});
     const acts=dutyActs(g,asg,duty,avg),weak=weakOf(g,asg.id),h=hOf(asg);
-    const i=sample(R('duty'),genP(asg,acts,true,'duty',weak,P.pb)),a=acts[i];
-    const ob={who:asg.id,day:d,kind:'duty',acts,i,str:asg.str,masked:true,weak,text:a.t,title:duty.name};if(asg.id!==fogId){asg.obs.push(ob);rep.obs.push(ob);}
+    const gp=genP(asg,acts,true,'duty',weak,P.pb),i=sample(R('duty'),gp.p),a=acts[i];
+    const ob={who:asg.id,day:d,kind:'duty',acts,i,str:asg.str,masked:true,weak,text:a.t,title:duty.name,tm:gp.cx.tm,x:gp.cx.x,reg:regSnap(asg)};if(asg.id!==fogId){asg.obs.push(ob);rep.obs.push(ob);}
+    if(a.k==='refuse'){
+      // Someone who has stopped trusting you can simply say no. The job goes undone, and the crew notice.
+      g.stores=Math.max(0,g.stores+sc(-1));
+      act.forEach(q=>{if(q===asg)return;const w=trueW(hOf(q),q.str);addReg(q,asg,-.5*(w.mission||0)-.3*(w.approval||0)+.2*(w.fair||0)*(q.trust<4?1:0));});
+      if(asg.id!==fogId)asg.dutyLog.push({day:d,did:duty.id,name:duty.name,text:a.t,gain:null,refused:true});
+      rep.duty={id:asg.id,did:duty.id,name:duty.name,text:a.t,gain:null,refused:true,fog:asg.id===fogId};
+    }else{
     asg.duties++;
     const rd=R('dutyq');let q=a.q==='gamble'?(rd()<.5?2:-1):a.q;const match=duty.role===asg.role.id;if(match)q++;if(asg.str<=2)q--;
+    if(asg.trust>=7.5&&rd()<.5)q++;else if(asg.trust<P.refuseTrust)q--;   // people go the extra mile for a captain they trust
     const gain=q<=-1?-1:Math.min(q,3);let ex=sc(gain);
     if(a.k==='pocket')ex-=1;
     if(a.k!=='fast'&&(a.k==='helpx'||rd()<.7))asg.str--;
-    let helped='';if(a.k==='helpx'){const x=by(a.to);if(x&&rd()<.6){x.str++;helped=x.name;}}
+    let helped='';if(a.k==='helpx'){const x=by(a.to);addReg(x,asg,1);if(x&&rd()<.6){x.str++;helped=x.name;}}
+    if(a.k==='blame')addReg(by(a.to),asg,-1.2);
     asg.str=clamp(asg.str,0,MAXSTR);g.crew.forEach(c=>c.str=clamp(c.str,0,MAXSTR));
     g.stores=Math.max(0,g.stores+ex);
     if(asg.id!==fogId)asg.dutyLog.push({day:d,did:duty.id,name:duty.name,text:a.t,gain});
     rep.duty={id:asg.id,did:duty.id,name:duty.name,text:a.t,gain,match,fog:asg.id===fogId};
+    }
   }else{
     act.forEach(q=>{shown[q.id]=(shown[q.id]||0)+both(q,w=>P.k*(-.8*(w.mission||0)+.2*(w.self||0)));});
     g.stores=Math.max(0,g.stores+sc(-1));rep.duty={none:true,did:duty.id,name:duty.name};
@@ -358,8 +477,14 @@ function playDay(g,inp){
 
   // 5. Rations
   s0=g.stores;const need=inp.half?Math.ceil(n/2):n;
+  // A good cook makes the food go further, and fresh bread from last night more so.
+  const cook=g.crew.find(c=>c.role.id==='cook'),bread=g.bread===d;let rec=.3,loss=.3;
+  if(cook){if(cook.str<=0){rec-=.08;loss+=.05;}else if(cook.trust>=4&&cook.str>=2)rec+=.03;}
+  if(bread){rec+=.12;loss-=.1;}
   if(g.stores>=need){g.stores-=need;const r=R('ration');
-    g.crew.forEach(c=>{if(inp.half){if(r()<.3)c.str--;}else if(r()<(c.str===0?1:.3))c.str++;c.str=clamp(c.str,0,MAXSTR);});}
+    g.crew.forEach(c=>{if(inp.half){if(r()<loss)c.str--;}else if(r()<(c.str===0?1:rec))c.str++;c.str=clamp(c.str,0,MAXSTR);});
+    if(bread)rep.notes.push('There is fresh bread at breakfast, and everyone eats a little better for it.');
+    else if(cook&&cook.str<=0)rep.notes.push('With the cook laid up, supper is a grim affair.');}
   else{g.stores=0;g.crew.forEach(c=>c.str=clamp(c.str-1,0,MAXSTR));rep.lines.push('The shelves are bare, and everyone goes hungry.');}
   if(inp.half)g.crew.forEach(q=>both(q,w=>P.k*(-.3-.5*(w.self||0)+.3*(w.mission||0))));
   rep.rations=g.stores-s0;
@@ -368,7 +493,7 @@ function playDay(g,inp){
   rep.sNight=g.crew.map(c=>[c.id,c.str]);
   const cam=!!g.cfg.m.cam,W=cam?g.crew.map(c=>c.id):(inp.watch||[]).filter(id=>by(id));s0=g.stores;rep.watch=W.slice();
   W.forEach(id=>{if(by(id).str<=0)rep.night.push({id,text:null});});
-  rep.mal=[];
+  rep.mal=[];const nlog=[];
   // A saboteur or a pirate sometimes spends the night on mischief instead. Watching them that night catches them in
   // the act (cameras only half the time: they know the blind spots), and someone you caught lies low for a few
   // nights. The game's "they'll notice you watching" rule doesn't touch them: they carry on regardless, and a
@@ -387,7 +512,7 @@ function playDay(g,inp){
       const eyes=sh.filter(a=>a.k==='eye'),pool=sh.filter(a=>a.k!=='eye');
       if(eyes.length)pool.push(nav?eyes.find(a=>a.to===nav.id):pick(rm,eyes));
       const a=pick(rm,pool.filter(Boolean)),kn=knew(c);
-      c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed:kn,shady:true});
+      c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed:kn,shady:true});nlog.push({c,k:a.k,to:a.to});
       if(watched){if(inFog)rep.night.push({id:c.id,text:null,fog:true});else{rep.night.push({id:c.id,text:a.t,noticed:kn});c.seen.push({day:d,text:a.t,noticed:kn});}}
       return true;}
     const caught=watched&&!inFog&&(!cam||rm()<.5);
@@ -395,7 +520,7 @@ function playDay(g,inp){
     const ev={day:d,port:g.port,who:c.id,type:'pirate',kind:'signal',caught};
     if(caught){c.sig=0;c.lay=d+P.pirLay;}else c.sig=(c.sig||0)+1;
     ev.n=c.sig;ev.need=c.need;
-    c.night.push({day:d,k:'signal',text:'stands at a porthole, flashing a torch into the dark.',seen:caught,noticed:false});
+    c.night.push({day:d,k:'signal',text:'stands at a porthole, flashing a torch into the dark.',seen:caught,noticed:false});nlog.push({c,k:'signal',caught});
     if(watched){
       if(inFog)rep.night.push({id:c.id,text:null,fog:true});
       else if(caught){const t='is at a porthole, flashing a torch into the dark in a slow, deliberate pattern.';rep.night.push({id:c.id,text:t,mal:'pirate',noticed:knew(c)});c.seen.push({day:d,text:t});}
@@ -430,7 +555,7 @@ function playDay(g,inp){
       ev.kind=kind;
     }
     if(caught)c.lay=d+P.malLay;
-    c.night.push({day:d,k:'sab',text:'slips into your cabin to go through your papers.',seen:caught,noticed:false});
+    c.night.push({day:d,k:'sab',text:'slips into your cabin to go through your papers.',seen:caught,noticed:false});nlog.push({c,k:'sab',caught});
     if(watched){
       if(inFog)rep.night.push({id:c.id,text:null,fog:true});
       else if(caught){const t='is at your desk with your notes open in front of them, and has plainly been there for a while.';rep.night.push({id:c.id,text:t,mal:c.mal,noticed:knew(c)});c.seen.push({day:d,text:t});}
@@ -443,7 +568,7 @@ function playDay(g,inp){
     if(c.mal&&malNight(c))return;
     const watched=W.includes(c.id),noticed=cam?P.camMask:(watched&&g.lastWatch.includes(c.id));
     const acts=nightActs(g,c),weak=weakOf(g,c.id),h=hOf(c),strNow=c.str,r=R('night'+c.id);
-    const i=sample(r,genP(c,acts,noticed,'night',weak,P.nb+(P.pb-P.nb)*(noticed===true?1:+noticed||0))),a=acts[i],x=a.to!==undefined?by(a.to):null;
+    const gp=genP(c,acts,noticed,'night',weak,P.nb+(P.pb-P.nb)*(noticed===true?1:+noticed||0)),i=sample(r,gp.p),a=acts[i],x=a.to!==undefined?by(a.to):null;
     if(a.k==='sleep'&&r()<.25)c.str++;
     if(a.k==='skim'){g.stores--;c.str++;}
     if(a.k==='shift'){g.stores+=2;if(r()<.4)c.str--;}
@@ -453,22 +578,95 @@ function playDay(g,inp){
     if(a.k==='sit'&&r()<.25)x.str++;
     if(a.k==='smuggle'){g.stores--;x.str++;}
     if(a.k==='steal'&&x.str>0){x.str--;c.str++;}
+    if(a.k==='trade'){const role=c.role.id;if(r()<.3)c.str--;
+      const gain={engineer:1+(r()<.5?1:0),navigator:r()<.7?1:0,pilot:r()<.6?1:0,quartermaster:r()<.5?1:0,deckhand:r()<.5?1:0,signals:r()<.3?1:0}[role]||0;g.stores+=gain;
+      if(role==='cook')g.bread=d+1;if(role==='medic'&&x&&r()<.4)x.str++;}
     g.crew.forEach(m=>m.str=clamp(m.str,0,MAXSTR));g.stores=Math.max(0,g.stores);
-    c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed});
+    c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed});nlog.push({c,k:a.k,to:a.to});
     if(watched&&c.id===fogId)rep.night.push({id:c.id,text:null,fog:true});
     else if(watched&&cam&&(M.sab||M.pirate)&&R('slip'+c.id)()<P.camSlip){const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     else if(watched){
-      const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night'};c.obs.push(ob);rep.obs.push(ob);
+      const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night',tm:gp.cx.tm,x:gp.cx.x,reg:regSnap(c)};c.obs.push(ob);rep.obs.push(ob);
       c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed});
       if(noticed)both(c,w=>(cam?P.camPen:1)*P.k*(-.5-1.2*(w.hide||0)+.6*(w.approval||0)));
     }
   });
   rep.nightStores=g.stores-s0;
 
+  // 6b. The crew are not asleep just because you are. Whoever is up and about may see what somebody else gets up to.
+  const awake=nlog.filter(e=>e.k!=='sleep');
+  nlog.forEach(e=>{const base=SEEN[e.k];if(!base||e.caught)return;
+    awake.forEach(wv=>{const w=wv.c;if(w===e.c||w.str<=0)return;let m=SPOT[wv.k]||1;
+      if(wv.k==='trade')m=w.role.id==='deckhand'?2.5:w.role.id==='quartermaster'&&(e.k==='skim'||e.k==='smuggle')?3:.8;
+      if(R('wit'+w.id+':'+e.c.id+':'+e.k)()<Math.min(.9,base*m)){w.knows.push({day:d,who:e.c.id,k:e.k,to:e.to});if(w.knows.length>24)w.knows.shift();witReact(w,e);}});
+    if(e.to!==undefined){const v=by(e.to);if(v&&v!==e.c&&v.str>0){
+      if(e.k==='give'||e.k==='smuggle')addReg(v,e.c,1.2);
+      else if((e.k==='steal'||e.k==='locker')&&R('vic'+v.id+':'+e.k)()<.4){addReg(v,e.c,-1.5);v.knows.push({day:d,who:e.c.id,k:e.k,to:e.to});}}}});
+  if(nlog.some(e=>e.k==='signal'&&!e.caught))awake.forEach(wv=>{if(wv.k==='trade'&&wv.c.role.id==='signals'&&wv.c.mal!=='pirate'&&R('heard')()<.5)wv.c.knows.push({day:d,who:-1,k:'heard'});});
+  const gal=awake.filter(e=>e.k==='galley').map(e=>e.c);gal.forEach(a=>gal.forEach(b=>{if(a!==b)addReg(a,b,.4);}));
+  nlog.forEach(e=>{if(e.k==='sit'){const x=by(e.to);addReg(x,e.c,.6);addReg(e.c,x,.2);}});
+
+  // 6c. A word in private. People who trust you tell you what they saw, unless it was a friend; people who don't, don't.
+  if(!M.silent){const told=[],cand=[];
+    act.forEach(w=>{if(w.id!==fogId&&w.str>0)w.knows.filter(k=>k.day===d).forEach(k=>cand.push([w,k]));});
+    shuffle(R('conf'),cand).forEach(([w,k])=>{if(told.length>=2||told.some(t=>t.id===w.id))return;const who=k.who>=0?by(k.who):null;if(k.k!=='heard'&&!who)return;if(who&&W.includes(who.id)&&who.id!==fogId&&k.k!=='sab'&&k.k!=='signal')return;   // you saw that yourself
+      const wt=trueW(hOf(w),w.str),rg=who?regOf(w,who):0;let tf=clamp((w.trust-P.confTrust)/3,0,1),rf=k.k==='give'?.5*(1+Math.max(0,rg)/3):rg>=2?.15:1;
+      if(who&&k.k!=='give'&&has(w,'kin')&&w.partner===who.id)rf=0;
+      if(who&&k.k!=='give'&&has(w,'grudge')&&w.target===who.id){rf=2;tf=Math.max(tf,.5);}
+      const df=clamp(.5+.8*(wt.approval||0)+.6*(wt.fair||0)+.4*(wt.mission||0)+.3*(wt.glory||0)-.4*(wt.harmony||0)-.6*(wt.hide||0)-.3*(wt.self||0),.1,1.5);
+      if(R('tell'+w.id+':'+k.k+':'+k.who)()>=tf*rf*df*.8)return;
+      const what=C.WITNESS[k.k],to=k.to!==undefined?nm(k.to):'someone';let text;
+      if(k.k==='heard')text='says the signal board picked up a short burst from somewhere inside the ship late last night.';
+      else if(k.k==='give')text='mentions that '+who.name+' slipped their own supper to '+to+' last night.';
+      else text='takes you aside. Late last night they saw '+who.name+' '+what.replace('{x}',to)+'.';
+      told.push({id:w.id,text,about:k.who,k:k.k});w.told.push({day:d,text});});
+    // Now and then someone who has come to trust you opens up. First they own up to whether what they told you was
+    // true; only someone who trusts you completely says what really drives them.
+    act.forEach(c=>{if(told.length>=3||c.id===fogId||c.confided>=2)return;const rs=R('self'+c.id);
+      if(!c.confided&&c.trust>=P.selfConf&&rs()<.1){c.confided=1;
+        const text=M.silent?'':c.claim===c.drive?'stays behind after supper and tells you, quietly, that what they said about themselves when they came aboard was the plain truth.':'stays behind after supper and admits that what they told you about themselves when they came aboard was not the whole truth.';
+        if(text){told.push({id:c.id,text,self:1});c.said.push({day:d,text:c.claim===c.drive?'What I told you was the truth.':'What I told you wasn’t the whole truth.'});}}
+      else if(c.confided===1&&c.trust>=9&&rs()<.08){c.confided=2;const dk=c.secret&&rs()<.5?c.secret:c.drive;
+        const line=C.DRIVES[dk].conf.replace('{p}',nm(c.partner)).replace('{t}',nm(c.target));c.said.push({day:d,text:line});
+        told.push({id:c.id,text:'finds you alone on the bridge and says: “'+line+'”',self:2});}});
+    rep.conf=told;}
+
+  // 6d. Around the ship: what the crew get up to among themselves.
+  {const R2=R('social'),act2=g.crew.filter(c=>c.str>0),lines=rep.social,seen=ids=>!ids.includes(fogId);
+    const lastT=g.socT||(g.socT={}),pk=k=>{const L=C.SOCIAL[k];let i=Math.floor(R2()*L.length);if(L.length>1&&i===lastT[k])i=(i+1)%L.length;lastT[k]=i;return L[i];};
+    const fill=(t,a,b,c)=>t.replace(/\{a\}/g,a.name).replace(/\{b\}/g,b?b.name:'').replace(/\{c\}/g,c?c.name:'').replace('{topic}',pick(R2,C.SOCIAL.topics));
+    g.soc=g.soc||{};const key=(t,a,b)=>t+':'+Math.min(a.id,b.id)+':'+Math.max(a.id,b.id),fresh=(t,a,b,n)=>!(d-(g.soc[key(t,a,b)]||-99)<n),mark=(t,a,b)=>g.soc[key(t,a,b)]=d;
+    const say=(text,ids)=>{if(!seen(ids))return;lines.push({ids,text});ids.forEach(id=>{const c=by(id);if(c)c.social.push({day:d,text});});};
+    const pairs=[];for(let i=0;i<act2.length;i++)for(let j=i+1;j<act2.length;j++){const a=act2[i],b=act2[j];pairs.push({a,b,m:mutual(a,b),t:-mutual(a,b)+1.5*(temperOf(a)+temperOf(b))});}
+    // Short tempers and bad blood boil over.
+    const hot=pairs.filter(p=>p.t>=1.8&&fresh('q',p.a,p.b,3)).sort((x,y)=>y.t-x.t)[0];let fought=null;
+    if(hot&&R2()<clamp((hot.t-1.5)/4,.1,.6)){const {a,b}=R2()<.5?hot:{a:hot.b,b:hot.a};fought=hot;mark('q',a,b);addReg(a,b,-.5);addReg(b,a,-.5);
+      let txt=fill(pk('quarrel'),a,b);
+      if(hot.t>=3.5&&R2()<.35){a.str=Math.max(0,a.str-1);b.str=Math.max(0,b.str-1);addReg(a,b,-.8);addReg(b,a,-.8);txt+=' '+fill(pk('scuffle'),a,b);}
+      const rest=act2.filter(c=>c!==a&&c!==b);let best=null,bv=-9;
+      rest.forEach(c=>{const w=trueW(hOf(c),c.str),v=1.5*(w.harmony||0)+.6*(w.care||0)+.3*(w.approval||0)-.6*(w.self||0)-.4*(w.hide||0)+.1*(regOf(c,a)+regOf(c,b));if(v>bv){bv=v;best=c;}});
+      const ids=[a.id,b.id];
+      if(best&&bv>.8&&R2()<.8){addReg(a,b,.35);addReg(b,a,.35);addReg(a,best,.3);addReg(b,best,.3);txt+=' '+fill(pk('peace'),a,b,best);ids.push(best.id);}
+      else{const eg=rest.find(c=>(has(c,'grudge')&&(c.target===a.id||c.target===b.id))||Math.min(regOf(c,a),regOf(c,b))<=-2.5);
+        if(eg&&R2()<.6){txt+=' '+fill(pk('egg'),a,b,eg);ids.push(eg.id);}}
+      say(txt,ids);}
+    // Friendships show, and so does a cold shoulder.
+    const warm=pairs.filter(p=>p.m>=2.5&&fresh('f',p.a,p.b,3)).sort((x,y)=>y.m-x.m)[0];
+    if(warm&&R2()<.45){mark('f',warm.a,warm.b);const sw=R2()<.5;addReg(warm.a,warm.b,.15);addReg(warm.b,warm.a,.15);say(fill(pk('friends'),sw?warm.a:warm.b,sw?warm.b:warm.a),[warm.a.id,warm.b.id]);}
+    const cold=pairs.filter(p=>p.m<=-2.5&&p!==fought&&fresh('c',p.a,p.b,4)).sort((x,y)=>x.m-y.m)[0];
+    if(cold&&lines.length<3&&R2()<.35){mark('c',cold.a,cold.b);const sw=regOf(cold.a,cold.b)<regOf(cold.b,cold.a);say(fill(pk('cold'),sw?cold.a:cold.b,sw?cold.b:cold.a),[cold.a.id,cold.b.id]);}
+    // Discontent spreads between friends, and so does loyalty.
+    const sour=shuffle(R2,act2.filter(c=>c.trust<=3)).map(a=>[a,act2.filter(b=>b!==a&&regOf(a,b)>=1.5)]).filter(x=>x[1].length)[0];
+    if(sour){const [a,fr]=sour,b=pick(R2,fr);b.trust=clamp(b.trust-.25*(.4+Math.max(0,regOf(b,a))/P.regMax),0,10);
+      if(lines.length<3&&R2()<.5)say(fill(pk('grumble'),a,b),[a.id,b.id]);}
+    const loyal=shuffle(R2,act2.filter(c=>c.trust>=7.5)).map(a=>[a,act2.filter(b=>b!==a&&b.trust<=3.5&&regOf(b,a)>=0)]).filter(x=>x[1].length)[0];
+    if(loyal&&R2()<.4){const [a,fr]=loyal,b=pick(R2,fr);b.trust=clamp(b.trust+.2*(.4+Math.max(0,regOf(b,a))/P.regMax),0,10);
+      if(lines.length<3)say(fill(pk('defend'),a,b),[a.id,b.id]);}}
+
   // 7. Collapses ripple out
   g.crew.forEach(c=>{
     if(before[c.id]>0&&c.str===0){rep.lines.push(c.name+' collapses from exhaustion and is laid up.');
-      g.crew.forEach(q=>{if(q.id!==c.id)both(q,(w,h)=>P.k*((h.partner===c.id?-1.5*(w.kin||0):0)+(h.target===c.id?.6*(w.grudge||0):0)-.6*(w.care||0)-.3*(w.harmony||0)));});}
+      g.crew.forEach(q=>{if(q.id!==c.id)both(q,(w,h)=>P.k*((h.partner===c.id?-1.5*(w.kin||0):0)+(h.target===c.id?.6*(w.grudge||0):0)-.6*(w.care||0)-.3*(w.harmony||0)-.6*Math.max(0,regOf(q,c))/P.regMax));});}
     if(before[c.id]===0&&c.str>0)rep.lines.push(c.name+' is back on their feet.');
   });
 
@@ -478,6 +676,10 @@ function playDay(g,inp){
     rep.reacts.push({id,v,t});by(id).reacts.push({day:d,t,v});});
 
   g.crew.forEach(c=>{c.trust+=(5-c.trust)*P.drift;c.shown+=(5-c.shown)*P.drift;});
+  // Friends pull each other's view of you together, for better or worse. It never shows on anyone's face.
+  const tn=g.crew.map(q=>{let sw=0,st=0;g.crew.forEach(o=>{const rg=regOf(q,o);if(o!==q&&rg>1){sw+=rg;st+=rg*o.trust;}});return sw>0?q.trust+(st/sw-q.trust)*P.contag*Math.min(1,sw/5):q.trust;});
+  g.crew.forEach((c,i)=>c.trust=clamp(tn[i],0,10));
+  g.crew.forEach(c=>{for(const k in c.reg)c.reg[k]*=P.regDrift;});ensureReg(g);
   rep.narrow=[];
   if(g.cfg.m.narrow){const D=drivesFor(g.cfg.level);
     g.crew.forEach(c=>{const aboard=d-c.joined+1;if(aboard<1||aboard%3)return;
@@ -511,6 +713,7 @@ function weigh(ch){const f=ch[1],t=ch[3]||[];let b=0;
   if(f.s<0)b-=f.s;if(f.all<0)b-=f.all*2;if(f.sub<0)b-=f.sub;if(f.obj<0)b-=f.obj;
   if(f.risk){const [p,amt,,,bad]=f.risk;if(amt<0)b-=p*amt;if(bad<0)b-=(1-p)*bad;}
   if(f.vote)b+=2;if(f.vol)b+=1.5;if(f.lots)b+=1;if(f.favor)b+=.5;if(f.wager)b+=.5;
+  if(f.pair==='together')b+=1;if(f.griev==='dismiss')b+=.6;if(f.griev==='punish')b+=.6;
   t.forEach(k=>{b+=MORAL[k]||0;});
   return b;}
 const level=b=>b<=.5?0:b<=2.2?1:b<=4?2:3;
@@ -531,9 +734,9 @@ function doPort(g,guess){
   const c=g.crew.find(x=>x.id===info.leave),r=rng(g.seed+':port:'+g.port);
   c.left=rec.day;c.reason=info.reason;c.guess=(guess||[]).slice();
   g.gone.push(c);g.crew=g.crew.filter(x=>x!==c);
-  const nc=newPerson(g,r,c.role);nc.joined=g.day;g.crew.push(nc);
+  const nc=newPerson(g,r,c.role);nc.joined=g.day;g.crew.push(nc);startTrust(g,nc);
   if(c.mal&&rng(g.seed+':malport:'+g.port)()<.5)nc.mal=c.mal; // sometimes their replacement picks up where they left off
-  g.crew.forEach(x=>relate(g,r,x));
+  g.crew.forEach(x=>relate(g,r,x));ensureReg(g);
   const res=Math.round(g.crew.length*P.res[Math.min(g.port,P.res.length-1)]*startPP(g.cfg)/P.start);
   g.stores+=res;g.crew.forEach(x=>{x.str=clamp(x.str+1,0,MAXSTR);x.trust=clamp(x.trust+P.leave,0,10);x.shown=clamp(x.shown+P.leave,0,10);});
   g.port++;g.lastWatch=[];
@@ -549,6 +752,6 @@ function tells(c){
   return {prim,sec};
 }
 
-root.Shipmates={P,MODS,weighLevel,weighEvent,baseCode,MAXSTR,VOYAGE,PORT_EVERY,daysFor,cfgOf,cfgCode,parseCode,drivesFor,profFor,watchesFor,setup,today,playDay,portInfo,doPort,
+root.Shipmates={P,MODS,regOf,mutual,weighLevel,weighEvent,baseCode,MAXSTR,VOYAGE,PORT_EVERY,daysFor,cfgOf,cfgCode,parseCode,drivesFor,profFor,watchesFor,setup,today,playDay,portInfo,doPort,
   like,tells,scaleS,hOf,trueW,effW,probs,weakOf,rng,hash,secretShare,maskOf,byId};
 })(typeof window!=='undefined'?window:globalThis);
