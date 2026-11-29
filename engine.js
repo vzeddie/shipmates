@@ -2,7 +2,7 @@
 'use strict';
 const C = root.ShipContent;
 const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10;
-const P = {dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:19.5, honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
+const P = {camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:19.5, honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5};
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(key){let a=hash(String(key));return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -12,11 +12,15 @@ function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.flo
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function sample(r,p){let x=r();for(let i=0;i<p.length;i++){x-=p[i];if(x<=0)return i;}return p.length-1;}
 
-function cfgOf(c){c=c||{};const level=clamp(Math.round(+c.level)||1,1,3),depth=clamp(Math.round(+c.depth)||1,1,2);
-  return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8)};}
-function cfgCode(c){return (c.mode==='endless'?'e':'v')+c.level+(c.depth===2?'b':'a')+c.n;}
-function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8]))?$/.exec(String(s||'').toLowerCase().trim());
-  if(!m)return null;return {seed:m[1],cfg:m[2]?cfgOf({mode:m[2]==='e'?'endless':'voyage',level:+m[3],depth:m[4]==='b'?2:1,n:+m[5]}):null};}
+const MODS=['narrow','silent','auto','hard','cam'],MODCODE={narrow:'n',silent:'s',auto:'r',hard:'h',cam:'c'};
+function cfgOf(c){c=c||{};const level=clamp(Math.round(+c.level)||1,1,3),depth=clamp(Math.round(+c.depth)||1,1,2),m={};
+  MODS.forEach(k=>m[k]=c.m&&c.m[k]?1:0);
+  return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8),m};}
+function baseCode(c){return (c.mode==='endless'?'e':'v')+c.level+(c.depth===2?'b':'a')+c.n;}
+function cfgCode(c){return baseCode(c)+MODS.filter(k=>c.m&&c.m[k]).map(k=>MODCODE[k]).join('');}
+function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([nsrhc]*))?$/.exec(String(s||'').toLowerCase().trim());
+  if(!m)return null;const mm={};MODS.forEach(k=>mm[k]=(m[6]||'').includes(MODCODE[k])?1:0);
+  return {seed:m[1],cfg:m[2]?cfgOf({mode:m[2]==='e'?'endless':'voyage',level:+m[3],depth:m[4]==='b'?2:1,n:+m[5],m:mm}):null};}
 const drivesFor=L=>C.DRIVE_KEYS.filter(k=>C.DRIVES[k].lvl<=L);
 const profFor=L=>drivesFor(L).filter(k=>C.DRIVES[k].prof);
 const watchesFor=n=>n>=6?2:1;
@@ -46,11 +50,11 @@ function probs(acts,w,h,weak,beta){
   let t=0;const p=u.map((x,i)=>{const v=Math.exp(x-mx)*(acts[i].sh||1);t+=v;return v;});
   return p.map(v=>v/t);
 }
-function comps(h,str,masked){const m=masked?maskOf(str):0;
+function comps(h,str,masked){const k=masked===true?1:+masked||0,m=k?maskOf(str)*k:0;
   const mk=d=>{const w=addW({},C.DRIVES[d].w,1-m);if(m)addW(w,C.DRIVES[h.claim].w,m);return w;};
-  if(!h.s)return [[1,mk(h.p)]];const s=secretShare(str,!masked);return [[1-s,mk(h.p)],[s,addW({},C.DRIVES[h.s].w,1)]];}
+  if(!h.s)return [[1,mk(h.p)]];const s=secretShare(str,true)+(secretShare(str,false)-secretShare(str,true))*k;return [[1-s,mk(h.p)],[s,addW({},C.DRIVES[h.s].w,1)]];}
 function mixProbs(acts,cs,h,weak,beta){let out=null;for(const [p,w] of cs){const q=probs(acts,w,h,weak,beta);if(!out)out=q.map(x=>x*p);else q.forEach((x,i)=>out[i]+=x*p);}return out;}
-function betaOf(o){return o.kind==='night'&&!o.masked?P.nb:P.pb;}
+function betaOf(o){const k=o.masked===true?1:+o.masked||0;return o.kind==='night'?P.nb+(P.pb-P.nb)*k:P.pb;}
 function like(o,h){return Math.log(mixProbs(o.acts,comps(h,o.str,o.masked),h,o.weak,betaOf(o))[o.i]+1e-12);}
 function weakOf(g,id){const o=g.crew.filter(c=>c.id!==id);if(!o.length)return[];const m=Math.min(...o.map(c=>c.str));return o.filter(c=>c.str===m).map(c=>c.id);}
 const defiance=c=>clamp((4-c.trust)/4,0,1);
@@ -73,7 +77,7 @@ function newPerson(g,r,role){
   const qu=new Set(g.crew.map(c=>c.quirk)),ql=C.QUIRKS.filter(q=>!qu.has(q));
   return {id:g.nextId++,name,role,drive,secret,claim,partner:-1,target:-1,quirk:pick(r,ql.length?ql:C.QUIRKS),
     voice:least('voice',C.VOICES.length),hair:least('hair',9),style:least('style',8),acc:least('acc',7),skin:Math.floor(r()*6),wide:r()<.4?1:0,
-    str:5,trust:6,shown:6,duties:0,joined:g.day,pub:[],night:[],seen:[],reacts:[],said:[],dutyLog:[],obs:[]};
+    str:5,trust:6,shown:6,duties:0,joined:g.day,out:{p:[],s:[]},pub:[],night:[],seen:[],reacts:[],said:[],dutyLog:[],obs:[]};
 }
 function relate(g,r,c){
   const o=g.crew.filter(x=>x.id!==c.id),has=id=>o.some(x=>x.id===id);if(!o.length)return;
@@ -83,7 +87,7 @@ function relate(g,r,c){
 function setup(seed,cfg){
   cfg=cfgOf(cfg);seed=String(seed);
   const g={seed,cfg,day:1,stores:Math.round(P.start*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null};
-  const r=rng(seed+':crew:'+cfgCode(cfg));
+  const r=rng(seed+':crew:'+baseCode(cfg));
   shuffle(r,C.ROLES).slice(0,cfg.n).forEach(role=>g.crew.push(newPerson(g,r,role)));
   g.crew.forEach(c=>relate(g,r,c));
   const r2=rng(seed+':ship');
@@ -111,7 +115,8 @@ function today(g){
   if(!ev.subj)s=-1;
   const roles=new Set(g.crew.map(c=>c.role.id)),duties=C.DUTIES.filter(d=>!d.role||roles.has(d.role));
   const duty=pick(rng(g.seed+':duty:'+g.day),duties);
-  return g.cur={day:g.day,port:g.port,ev,s,o,duty};
+  const auto=pool.length?pick(rng(g.seed+':auto:'+g.day+':'+g.port),pool).id:-1;
+  return g.cur={day:g.day,port:g.port,ev,s,o,duty,auto};
 }
 function fillT(g,t,cur){const n=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'';};return t.replace(/\{s\}/g,n(cur.s)).replace(/\{o\}/g,n(cur.o));}
 
@@ -273,7 +278,7 @@ function playDay(g,inp){
   let s0=g.stores;g.stores=Math.max(0,g.stores+evS);rep.evStores=g.stores-s0;
 
   // 4. Duty
-  const duty=cur.duty,asg=inp.duty>=0?by(inp.duty):null;s0=g.stores;
+  const duty=cur.duty,dutyId=g.cfg.m.auto?cur.auto:inp.duty,asg=dutyId>=0?by(dutyId):null;s0=g.stores;
   if(asg&&asg.str>0){
     const avg=g.crew.reduce((x,c)=>x+c.duties,0)/n;
     act.forEach(q=>{const weak=weakOf(g,q.id);shown[q.id]=(shown[q.id]||0)+both(q,(w,h)=>assignDelta(q,asg,w,h,weak,avg));});
@@ -305,13 +310,13 @@ function playDay(g,inp){
   rep.rations=g.stores-s0;
 
   // 6. Night: what people do when they think nobody is looking
-  const W=(inp.watch||[]).filter(id=>by(id));s0=g.stores;
+  const cam=!!g.cfg.m.cam,W=cam?g.crew.map(c=>c.id):(inp.watch||[]).filter(id=>by(id));s0=g.stores;rep.watch=W.slice();
   W.forEach(id=>{if(by(id).str<=0)rep.night.push({id,text:null});});
   shuffle(R('nightorder'),g.crew).forEach(c=>{
     if(c.str<=0)return;
-    const watched=W.includes(c.id),noticed=watched&&g.lastWatch.includes(c.id);
+    const watched=W.includes(c.id),noticed=cam?P.camMask:(watched&&g.lastWatch.includes(c.id));
     const acts=nightActs(g,c),weak=weakOf(g,c.id),h=hOf(c),strNow=c.str,r=R('night'+c.id);
-    const i=sample(r,genP(c,acts,noticed,'night',weak,noticed?P.pb:P.nb)),a=acts[i],x=a.to!==undefined?by(a.to):null;
+    const i=sample(r,genP(c,acts,noticed,'night',weak,P.nb+(P.pb-P.nb)*(noticed===true?1:+noticed||0))),a=acts[i],x=a.to!==undefined?by(a.to):null;
     if(a.k==='sleep'&&r()<.25)c.str++;
     if(a.k==='skim'){g.stores--;c.str++;}
     if(a.k==='shift'){g.stores+=2;if(r()<.4)c.str--;}
@@ -326,7 +331,7 @@ function playDay(g,inp){
     if(watched){
       const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night'};c.obs.push(ob);rep.obs.push(ob);
       c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed,weak:weak.slice()});
-      if(noticed)both(c,w=>P.k*(-.5-1.2*(w.hide||0)+.6*(w.approval||0)));
+      if(noticed)both(c,w=>(cam?P.camPen:1)*P.k*(-.5-1.2*(w.hide||0)+.6*(w.approval||0)));
     }
   });
   rep.nightStores=g.stores-s0;
@@ -344,6 +349,11 @@ function playDay(g,inp){
     rep.reacts.push({id,v,t});by(id).reacts.push({day:d,t,v});});
 
   g.crew.forEach(c=>{c.trust+=(5-c.trust)*P.drift;c.shown+=(5-c.shown)*P.drift;});
+  rep.narrow=[];
+  if(g.cfg.m.narrow){const D=drivesFor(g.cfg.level);
+    g.crew.forEach(c=>{const aboard=d-c.joined+1;if(aboard<1||aboard%3)return;
+      const rn=rng(g.seed+':elim:'+c.id+':'+aboard),strike=list=>{const cand=D.filter(k=>k!==c.drive&&k!==c.secret&&!list.includes(k));if(cand.length&&D.length-list.length>2)list.push(pick(rn,cand));};
+      strike(c.out.p);if(g.cfg.depth===2)strike(c.out.s);rep.narrow.push(c.id);});}
   rep.end=g.stores;rep.delta={};g.crew.forEach(c=>rep.delta[c.id]=c.str-before[c.id]);
   g.lastWatch=W;g.reports.push(rep);g.cur=null;
   if(g.cfg.mode==='voyage'){if(d>=daysFor(g.cfg)){g.over=true;g.end='arrive';}}
@@ -352,6 +362,18 @@ function playDay(g,inp){
   if(!g.over)g.day++;
   return rep;
 }
+
+// ---------- how heavy a call is: what it costs, and whom it hurts ----------
+const MORAL={harsh:1.2,cheat:1.5,selfish:1.2,search:1,order:.6,burdenS:1,burdenO:1,favorS:.6,favorO:.6,quiet:.8,privacy:1,lenient:.4,gamble:.5,detour:.5};
+function weigh(ch){const f=ch[1],t=ch[3]||[];let b=0;
+  if(f.s<0)b-=f.s;if(f.all<0)b-=f.all*2;if(f.sub<0)b-=f.sub;if(f.obj<0)b-=f.obj;
+  if(f.risk){const [p,amt,,,bad]=f.risk;if(amt<0)b-=p*amt;if(bad<0)b-=(1-p)*bad;}
+  if(f.vote)b+=2;if(f.vol)b+=1.5;if(f.lots)b+=1;if(f.favor)b+=.5;if(f.wager)b+=.5;
+  t.forEach(k=>{b+=MORAL[k]||0;});
+  return b;}
+const level=b=>b<=.5?0:b<=2.2?1:b<=4?2:3;
+const weighLevel=ch=>level(weigh(ch));
+const weighEvent=ev=>Math.min(...ev.ch.map(weighLevel));
 
 // ---------- ports (endless) ----------
 function portInfo(g){
@@ -384,6 +406,6 @@ function tells(c){
   return {prim,sec};
 }
 
-root.Shipmates={P,MAXSTR,VOYAGE,PORT_EVERY,daysFor,cfgOf,cfgCode,parseCode,drivesFor,profFor,watchesFor,setup,today,playDay,portInfo,doPort,
+root.Shipmates={P,MODS,weighLevel,weighEvent,baseCode,MAXSTR,VOYAGE,PORT_EVERY,daysFor,cfgOf,cfgCode,parseCode,drivesFor,profFor,watchesFor,setup,today,playDay,portInfo,doPort,
   like,tells,scaleS,hOf,trueW,effW,probs,weakOf,rng,hash,secretShare,maskOf,byId};
 })(typeof window!=='undefined'?window:globalThis);
