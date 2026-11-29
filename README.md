@@ -27,10 +27,11 @@ Every push to `main` builds `shipmates.html`, a single file with the scripts and
   - *Loyalty:* people notice who you favour, and the favourite gets bolder about who they are
   - *Mutiny clock:* once enough of the crew has stopped trusting you a countdown starts, and if it runs out the run ends (replaces the port mutiny check)
   - *No logbook:* no records to look back on until the run is over
+  - *Show the specialist:* stars whoever is best suited to the daily duty. Without it you work that out from the job and everyone's trade
 
 ## Voyage codes
 
-Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6nc`. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock and `o` no logbook. The same seed gives the same crew whatever the modifiers.
+Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level><a|b><crew><modifiers>`, for example `81y1d-v1a4` or `81y1d-v2b6nc`. `v`/`e` is voyage/endless and `a`/`b` is one or two drives. Modifier letters are `n` elimination, `s` silent, `r` duty by lot, `h` weight of the call, `c` cameras, `x` stakes, `f` fog, `u` rumours, `l` loyalty, `m` mutiny clock, `o` no logbook and `p` show the specialist. The same seed gives the same crew whatever the modifiers.
 
 ## Files
 

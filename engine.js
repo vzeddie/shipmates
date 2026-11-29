@@ -12,14 +12,14 @@ function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.flo
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function sample(r,p){let x=r();for(let i=0;i<p.length;i++){x-=p[i];if(x<=0)return i;}return p.length-1;}
 
-const MODS=['narrow','silent','auto','hard','cam','stakes','fog','rumor','loyal','clock','blind'],MODCODE={narrow:'n',silent:'s',auto:'r',hard:'h',cam:'c',stakes:'x',fog:'f',rumor:'u',loyal:'l',clock:'m',blind:'o'};
+const MODS=['narrow','silent','auto','hard','cam','stakes','fog','rumor','loyal','clock','blind','spec'],MODCODE={narrow:'n',silent:'s',auto:'r',hard:'h',cam:'c',stakes:'x',fog:'f',rumor:'u',loyal:'l',clock:'m',blind:'o',spec:'p'};
 function cfgOf(c){c=c||{};const level=clamp(Math.round(+c.level)||1,1,3),depth=clamp(Math.round(+c.depth)||1,1,2),m={};
   MODS.forEach(k=>m[k]=c.m&&c.m[k]?1:0);
   if(m.silent)m.rumor=0;
   return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8),m};}
 function baseCode(c){return (c.mode==='endless'?'e':'v')+c.level+(c.depth===2?'b':'a')+c.n;}
 function cfgCode(c){return baseCode(c)+MODS.filter(k=>c.m&&c.m[k]).map(k=>MODCODE[k]).join('');}
-function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([nsrhcxfulmo]*))?$/.exec(String(s||'').toLowerCase().trim());
+function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([nsrhcxfulmop]*))?$/.exec(String(s||'').toLowerCase().trim());
   if(!m)return null;const mm={};MODS.forEach(k=>mm[k]=(m[6]||'').includes(MODCODE[k])?1:0);
   return {seed:m[1],cfg:m[2]?cfgOf({mode:m[2]==='e'?'endless':'voyage',level:+m[3],depth:m[4]==='b'?2:1,n:+m[5],m:mm}):null};}
 const drivesFor=L=>C.DRIVE_KEYS.filter(k=>C.DRIVES[k].lvl<=L);
