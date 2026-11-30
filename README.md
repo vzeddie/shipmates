@@ -9,6 +9,20 @@ Open `index.html` in a browser. There's no build step and no dependencies, and i
 Every push to `main` builds `shipmates.html`, a single file with the scripts and fonts inlined, so it runs offline from anywhere. The newest build is always at
 [github.com/vzeddie/shipmates/releases/latest/download/shipmates.html](https://github.com/vzeddie/shipmates/releases/latest/download/shipmates.html), and each run also keeps it as a workflow artifact. Every build is also kept as its own release, versioned `v1.1`, `v1.2` and so on: each push to `main` keeps the major version and adds one to the minor. To start a new major version, run the *Build single-file game* workflow by hand from the Actions tab and choose `major` (`v1.7` becomes `v2.1`). To build it yourself, run `node build.js` (Node 18 or newer) and take `dist/shipmates.html`. Add `--no-fonts` to skip the font download.
 
+### Android
+
+Each release also has `shipmates.apk`, the same file in a bare WebView with no permissions. The newest is at
+[github.com/vzeddie/shipmates/releases/latest/download/shipmates.apk](https://github.com/vzeddie/shipmates/releases/latest/download/shipmates.apk). Allow installs from your browser or file manager when Android asks. It's built after the HTML releases go out, by `android/build-apk.sh`, which calls the SDK's build tools directly (no Gradle): `bash android/build-apk.sh dist/shipmates.html dev dist/shipmates.apk` with `ANDROID_HOME` set and a JDK installed.
+
+Unless the repository has a signing key, each build is signed with a different throwaway key, so you have to uninstall the old version (and lose its saves) before installing a new one. To keep one key, add two repository secrets: `ANDROID_KEYSTORE_BASE64` (a keystore, base64-encoded) and `ANDROID_KEYSTORE_PASSWORD` (its password, also used for the key). For example:
+
+```sh
+keytool -genkeypair -keystore release.jks -alias game -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Shipmates
+base64 -w0 release.jks   # paste as ANDROID_KEYSTORE_BASE64
+```
+
+Keep `release.jks` somewhere safe: an APK signed with a different key can't update one that's installed.
+
 ## Settings
 
 - **Mode:** Voyage (20 or 30 days) or Endless (ports every 10 days, crew turnover, shrinking supplies)

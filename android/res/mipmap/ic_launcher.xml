@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon before Android 8: a rounded square with the glyph. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="@color/bg" android:pathData="M28,14 L80,14 Q94,14 94,28 L94,80 Q94,94 80,94 L28,94 Q14,94 14,80 L14,28 Q14,14 28,14 Z" />
+    <path android:fillColor="@color/fg" android:pathData="M51,26 L51,62 L28,62 Z M56,32 L56,62 L78,62 Z M24,67 L84,67 L74,80 L34,80 Z" />
+</vector>
