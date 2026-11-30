@@ -82,3 +82,28 @@ jobs:
             --title "Latest build (${{ steps.version.outputs.tag }})" \
             --notes "Version ${{ steps.version.outputs.tag }}, built from ${GITHUB_SHA::7}. Download shipmates.html and open it in a browser. It's one file and needs no internet once downloaded." \
             --latest
+
+      # The APK comes last, so if its steps fail the HTML releases are already out.
+      - name: Set up the Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Build the APK
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          ANDROID_PLATFORM: '36'
+          BUILD_TOOLS: 36.0.0
+          # Optional. Without them every build is signed with a different throwaway key.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash android/build-apk.sh dist/shipmates.html "$TAG" dist/shipmates.apk
+
+      # Also at https://github.com/<owner>/<repo>/releases/latest/download/shipmates.apk
+      - name: Attach the APK to both releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release upload "$TAG" dist/shipmates.apk --clobber
+          gh release upload latest dist/shipmates.apk --clobber
