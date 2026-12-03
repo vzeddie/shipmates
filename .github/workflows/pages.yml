@@ -34,6 +34,7 @@ jobs:
           node build.js
           mkdir site
           cp dist/shipmates.html site/index.html
+          cp favicon.ico site/
 
       - uses: actions/upload-pages-artifact@v3
         with:
