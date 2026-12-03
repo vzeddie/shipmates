@@ -2,7 +2,7 @@
 
 A pixel-art crew-psychology game where you captain a small ship and try to work out what each crewmate really wants, going by what they do rather than what they say.
 
-Open `index.html` in a browser. There's no build step and no dependencies, and it all runs client-side and saves progress to localStorage.
+Play it at <https://vzeddie.github.io/shipmates/>: every push to `main` updates it (needs Settings → Pages → Source set to *GitHub Actions* once). Or open `index.html` in a browser. There's no build step and no dependencies, and it all runs client-side and saves progress to localStorage.
 
 ## Download one file
 
