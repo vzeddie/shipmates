@@ -191,7 +191,7 @@ function pubActs(g,q,cur){
     if(to==='x'){ // aimed at any one of the others: one act per person, so the text names them
       const ff={};let keep=false;
       for(const k in f){if(k==='help'||k==='hurt'){ff[k]=f[k];keep=true;}else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}}
-      if(keep)others0.forEach(o=>out.push({k:'r'+j,f:ff,to:o.id,sh:sh0,t:t.replace(/\{x\}/g,o.name),v:fl==='v',w:fl==='w'}));
+      if(keep)others0.forEach(o=>out.push({k:'r'+j,f:ff,to:o.id,sh:sh0,t:t.replace(/\{x\}/g,o.name),v:fl==='v',w:fl==='w',o:fl==='o'}));
       return;}
     const tid=to==='s'?cur.s:to==='o'?cur.o:undefined;
     if(tid!==undefined&&(tid<0||tid===q.id))return;
@@ -202,7 +202,7 @@ function pubActs(g,q,cur){
       else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}
     }
     if(!keep)return;
-    out.push({k:'r'+j,f:ff,to:tid,t:fillT(g,t,cur),v:fl==='v',w:fl==='w'});
+    out.push({k:'r'+j,f:ff,to:tid,t:fillT(g,t,cur),v:fl==='v',w:fl==='w',o:fl==='o'});
   });
   const cov=new Set();out.forEach(a=>{for(const k in a.f)if(a.f[k]>=1.3)cov.add(k);});
   const vi=(cur.day+q.id)%3;
@@ -415,9 +415,10 @@ function playDay(g,inp){
   if(fx.accuse&&s&&o){const guilty=o.night.slice(-7).some(e=>e.k==='skim'||e.k==='steal');
     if(fx.accuse==='search'){if(guilty){rep.outcome+=' You find ration wrappers under '+o.name+"'s mattress.";evS+=1;}else rep.outcome+=' You find nothing, and '+o.name+" doesn't speak to you for the rest of the day.";}
     else if(fx.accuse==='ask'){rep.outcome+=(guilty&&R('acc')()<.4)?' '+o.name+' admits it.':' '+o.name+' denies it.';}}
-  if(fx.wager){const r=R('wager'),ws=act.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(act.length?pick(r,act):null);
-    const rest=win?act.filter(c=>c.id!==win.id):[];
-    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='The game runs late. '+win.name+" wins, and "+lose.name+" is out tomorrow's ration.";}}
+  if(fx.wager){const r=R('wager'),pl=act.filter(c=>!(resp[c.id]&&resp[c.id].o)),ws=pl.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(pl.length?pick(r,pl):null);
+    const rest=win?pl.filter(c=>c.id!==win.id):[];
+    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='The game runs late. '+win.name+" wins, and "+lose.name+" is out tomorrow's ration.";}
+    else rep.outcome='Hardly anyone wants to play, and the game fizzles out.';}
   // Being singled out by the captain makes some people jealous.
   const tg0=ch[3]||[],envy=x=>act.forEach(q=>{if(q===x)return;const w=trueW(hOf(q),q.str);addReg(q,x,-.5*(w.fair||0)-.4*(w.glory||0)+(regOf(q,x)>=2?.2:0));});
   if(s&&(tg0.includes('favorS')||tg0.includes('grantS')||tg0.includes('creditS')))envy(s);

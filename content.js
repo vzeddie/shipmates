@@ -488,7 +488,7 @@ E('cards','A card game',"A card game has started up in the galley, and the stake
   ['Ban gambling',{},"The cards go back in the drawer, and a few people grumble.",['order']]],[
   ['wins hand after hand.',{profit:1.6,curious:.3},null,'w'],
   ['deals, and keeps score to the crumb.',{fair:1.5,mission:.3}],
-  ['sits out to save their strength.',{self:1.5,mission:.3}],
+  ['sits out to save their strength.',{self:1.5,mission:.3},null,'o'],
   ['plays mostly to keep everyone laughing.',{harmony:1.5}],
   ["plays mostly to watch everyone's faces.",{curious:1.2,hide:.5}],
   ['makes a show of every winning hand.',{glory:1.6}],
