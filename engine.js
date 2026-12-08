@@ -184,10 +184,11 @@ function today(g){
 function fillT(g,t,cur){const n=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'';};return t.replace(/\{s\}/g,n(cur.s)).replace(/\{o\}/g,n(cur.o));}
 
 // ---------- the options people choose between ----------
-function pubActs(g,q,cur){
+function pubActs(g,q,cur,ci){
   const D=new Set(drivesFor(g.cfg.level)),out=[],ev=cur.ev;
   const others0=g.crew.filter(o=>o.id!==q.id),sh0=1/Math.max(1,others0.length);
-  ev.r.forEach(([t,f,to,fl],j)=>{
+  ev.r.forEach(([t,f,to,fl,only],j)=>{
+    if(only&&!only.includes(ci)||fl==='n'&&(q.id===cur.s||q.id===cur.o))return; // gated to certain choices, or not for the people involved
     if(to==='x'){ // aimed at any one of the others: one act per person, so the text names them
       const ff={};let keep=false;
       for(const k in f){if(k==='help'||k==='hurt'){ff[k]=f[k];keep=true;}else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}}
@@ -360,7 +361,7 @@ function playDay(g,inp){
   rep.sDay=g.crew.map(c=>[c.id,c.str]);
   const resp={};
   act.forEach(q=>{
-    const acts=pubActs(g,q,cur),weak=weakOf(g,q.id),h=hOf(q),kk=stk*(lead0&&lead0.id===q.id?.5:1),mk=kk>=1?true:kk;
+    const acts=pubActs(g,q,cur,ci),weak=weakOf(g,q.id),h=hOf(q),kk=stk*(lead0&&lead0.id===q.id?.5:1),mk=kk>=1?true:kk;
     const gp=genP(q,acts,mk,'pub',weak,pubBeta),i=sample(R('pub'+q.id),gp.p),a=acts[i];
     const o={who:q.id,day:d,kind:'pub',acts,i,str:q.str,masked:mk,weak,text:a.t,title:ev.title,tm:gp.cx.tm,x:gp.cx.x,reg:regSnap(q)};if(M.stakes)o.beta=pubBeta;
     const rq=R('quip'+q.id),quip=rq()<.18?pick(rq,C.VOICES[q.voice]):'';
