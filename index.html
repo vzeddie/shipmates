@@ -76,7 +76,7 @@ html[data-look=felt] .coach{outline-color:var(--teal)}
 <script src="content.js"></script><script src="engine.js"></script><script src="sprites.js"></script>
 <script>
 'use strict';
-const BUILD={v:'__VERSION__',c:'__COMMIT__'},REPO='https://github.com/vzeddie/shipmates';   // stamped by build.js
+const BUILD={v:'__VERSION__',c:'__COMMIT__',d:'__DATE__'},REPO='https://github.com/vzeddie/shipmates';   // stamped by build.js
 const S=window.Shipmates,C=window.ShipContent,app=document.getElementById('app'),KEY='shipmates-v3',BEST='shipmates-v3-best';
 const TIPS={
  goal:"Your goal is to work out what really drives each crewmate. At the end you name each drive and get a point for every one you get right. You also need to keep people fed and trusting you, since a crew that collapses or turns on you is hard to read, and in endless mode it ends your run.",
@@ -235,7 +235,7 @@ function startView(){
   ${sv&&sv.seed&&!sv.revealed?`<button class="go alt" data-act="resume">Resume ${sv.cfg&&sv.cfg.tut?'the tutorial':esc(String(sv.seed).replace(/[^a-z0-9]/g,''))+'-'+esc(S.cfgCode(S.cfgOf(sv.cfg)))}</button>`:''}
   <button class="go alt" data-act="tut">Play the tutorial${sv&&sv.seed&&!sv.revealed?' (replaces your saved voyage)':''}</button></div>
   <details class="panel"><summary><b class="px" style="font-size:18px">About</b></summary>
-  <p>Shipmates ${BUILD.v[0]==='_'?'(development copy)':esc(BUILD.v)}${BUILD.c&&BUILD.c[0]!=='_'?' · commit <a href="'+REPO+'/commit/'+esc(BUILD.c)+'" target="_blank" rel="noopener">'+esc(BUILD.c)+'</a>':''}</p>
+  <p>Shipmates ${BUILD.v[0]==='_'?'(development copy)':esc(BUILD.v)}${BUILD.c&&BUILD.c[0]!=='_'?' · commit <a href="'+REPO+'/commit/'+esc(BUILD.c)+'" target="_blank" rel="noopener">'+esc(BUILD.c)+'</a>':''}${BUILD.d&&BUILD.d[0]!=='_'?' · updated '+esc(BUILD.d):''}</p>
   <p>Source and releases: <a href="${REPO}" target="_blank" rel="noopener">github.com/vzeddie/shipmates</a></p>
   <p class="small dim" style="margin-bottom:0">This game was built by AI (Claude, by Anthropic). The ideas, the tuning and the features all came from a human.</p></details>`;
 }

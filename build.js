@@ -96,7 +96,7 @@ async function main() {
 
   const sha = (process.env.GITHUB_SHA || '').slice(0, 7);
   // The About section shows these. An unbuilt index.html keeps the placeholders and says it's a development copy.
-  html = html.replace('__VERSION__', () => process.env.SHIPMATES_VERSION || 'dev').replace('__COMMIT__', () => sha);
+  html = html.replace('__VERSION__', () => process.env.SHIPMATES_VERSION || 'dev').replace('__COMMIT__', () => sha).replace('__DATE__', () => new Date().toISOString().slice(0, 10));
   const stamp = '<!-- Shipmates single-file build' + (sha ? ' from ' + sha : '') + ' -->\n';
   html = html.replace(/^(<!doctype html>\s*)/i, '$1' + stamp);
 
