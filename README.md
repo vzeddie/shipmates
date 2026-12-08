@@ -9,6 +9,8 @@ Play it at <https://vzeddie.github.io/shipmates/>: every push to `main` updates 
 Every push to `main` builds `shipmates.html`, a single file with the scripts and fonts inlined, so it runs offline from anywhere. The newest build is always at
 [github.com/vzeddie/shipmates/releases/latest/download/shipmates.html](https://github.com/vzeddie/shipmates/releases/latest/download/shipmates.html), and each run also keeps it as a workflow artifact. Every build is also kept as its own release, versioned `v1.1`, `v1.2` and so on: each push to `main` keeps the major version and adds one to the minor. To start a new major version, run the *Build single-file game* workflow by hand from the Actions tab and choose `major` (`v1.7` becomes `v2.1`). To build it yourself, run `node build.js` (Node 18 or newer) and take `dist/shipmates.html`. Add `--no-fonts` to skip the font download.
 
+The *About* section at the bottom of the settings screen shows the version and commit the build was made from. `build.js` stamps them from the `SHIPMATES_VERSION` and `GITHUB_SHA` environment variables (a plain `index.html` says it's a development copy). Both the build and Pages workflows pass the version, so the live site and the release agree.
+
 ### Android
 
 Each release also has `shipmates.apk`, the same file in a bare WebView with no permissions. The newest is at
@@ -22,6 +24,12 @@ base64 -w0 release.jks   # paste as ANDROID_KEYSTORE_BASE64
 ```
 
 Keep `release.jks` somewhere safe: an APK signed with a different key can't update one that's installed.
+
+## Tutorial
+
+The first time you open the game it starts a scripted 10-day voyage (Level 1, four crew, Easy stores, no modifiers) with a coach panel on every day. It covers what a day is, how to pick who does a job, how to watch someone at night (and why watching the same person twice in a row backfires), how to name drives in the crew notes, and, in teal notes beside each report section and each action, what that piece of information might say about someone. You still make every choice; the coach only suggests. The crew and the order of events are fixed (`TUT_PLAN` in `engine.js`, seed `t142`) and a bit more forgiving: extra stores and slightly warmer crew. Reading 3 of 4 drives right is a win. In a simulation, a reader who watched only four nights in total got at least 3 of 4 right in all 40 random playthroughs; it's a model, not a human test.
+
+*Skip tutorial* is on every tutorial screen. Finishing or skipping it saves a flag in localStorage (`shipmates-v3-tutorial`), as does starting any other voyage, and anyone who already has a saved voyage never sees it. *Play the tutorial* on the settings screen runs it again. A tutorial left half done resumes on the next visit. It has no voyage code and no best score.
 
 ## Settings
 

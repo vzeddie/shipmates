@@ -6,6 +6,8 @@
 //   node build.js            build, inlining fonts if the network allows
 //   node build.js --no-fonts skip the font step (keeps the Google Fonts link)
 //   node build.js --strict   fail instead of falling back if fonts can't be fetched
+//
+// Reads GITHUB_SHA and SHIPMATES_VERSION (e.g. v1.7) to stamp the About section.
 
 const fs = require('fs');
 const path = require('path');
@@ -93,6 +95,8 @@ async function main() {
   }
 
   const sha = (process.env.GITHUB_SHA || '').slice(0, 7);
+  // The About section shows these. An unbuilt index.html keeps the placeholders and says it's a development copy.
+  html = html.replace('__VERSION__', () => process.env.SHIPMATES_VERSION || 'dev').replace('__COMMIT__', () => sha);
   const stamp = '<!-- Shipmates single-file build' + (sha ? ' from ' + sha : '') + ' -->\n';
   html = html.replace(/^(<!doctype html>\s*)/i, '$1' + stamp);
 

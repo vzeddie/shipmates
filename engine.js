@@ -1,7 +1,9 @@
 (function (root) {
 'use strict';
 const C = root.ShipContent;
-const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10;
+const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10, TUT_DAYS = 10, TUT_STORES = 10, TUT_TRUST = 1;
+// The first voyage is scripted: the same gentle events in the same order, each one chosen to show something about reading people.
+const TUT_PLAN = ['birthday','job_floors','music','request','portion','word','job_filters','credit','cat','inspect'];
 const P = {sabP:.3, malCam:.6, malLay:4, pirP:.3, pirLay:3, sigMin:3, sigSpan:3, raidCut:.2, shady:.3, shadyW:.4, pirCam:.85, camSlip:.04,
   clockTrust:2.5, clockMax:4, favTop:1.2, favLead:.6, camMask:.35, camPen:.3, dup:[1,.15,.025,.004], pb:.9, nb:1.1, k:.7, start:20.6, dd:[0,-1.9,-4.5,-7.3], honest:.3, res:[8,6.5,5,4,3.2,2.6,2.2,2], ramp:.3, extra:10, drift:.015, leave:.5,
   regU:.9, regDrift:.985, regMax:5, contag:.04, depTrust:3.5, depGap:6, confTrust:5, selfConf:8, refuseTrust:3};
@@ -18,7 +20,7 @@ const MODS=['narrow','silent','auto','hard','cam','stakes','fog','rumor','loyal'
 function cfgOf(c){c=c||{};const level=clamp(Math.round(+c.level)||1,1,3),depth=clamp(Math.round(+c.depth)||1,1,2),m={};
   MODS.forEach(k=>m[k]=c.m&&c.m[k]?1:0);
   if(m.silent)m.rumor=0;
-  return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8),diff:clamp(Math.round(+c.diff)||0,0,3),m};}
+  return {mode:c.mode==='endless'?'endless':'voyage',level,depth,n:clamp(Math.round(+c.n)||4,4,8),diff:clamp(Math.round(+c.diff)||0,0,3),m,tut:c.tut?1:0};}   // tut: the short, forgiving first voyage; it has no voyage code
 const DIFFCODE=['','d','k','z'];
 // Food per person at the start, and how much each port restocks, shrink as the setting gets harder.
 const startPP=cfg=>P.start+P.dd[cfg.diff||0];
@@ -30,7 +32,7 @@ function parseCode(s){const m=/^([a-z0-9]{1,12})(?:-([ve])([123])([ab])([4-8])([
 const drivesFor=L=>C.DRIVE_KEYS.filter(k=>C.DRIVES[k].lvl<=L);
 const profFor=L=>drivesFor(L).filter(k=>C.DRIVES[k].prof);
 const watchesFor=n=>n>=6?2:1;
-const daysFor=cfg=>VOYAGE+(cfg.depth===2?P.extra:0);
+const daysFor=cfg=>cfg.tut?TUT_DAYS:VOYAGE+(cfg.depth===2?P.extra:0);
 
 // ---------- the model of a person ----------
 function addW(d,s,m){for(const k in s)d[k]=(d[k]||0)+s[k]*m;return d;}
@@ -101,7 +103,7 @@ function newPerson(g,r,role){
 }
 // Some people come aboard wary of a new captain, and some ready to like you. It is drawn from its own stream so the
 // crew itself is the same whatever else changes.
-function startTrust(g,c){const r=rng(g.seed+':trust:'+c.id+':'+g.port);c.trust=4.5+r()*2.5;}
+function startTrust(g,c){const r=rng(g.seed+':trust:'+c.id+':'+g.port);c.trust=4.5+r()*2.5+(g.cfg.tut?TUT_TRUST:0);}
 // How crewmates feel about each other. It starts as a little chemistry, coloured by their drives, and moves with
 // everything they see each other do.
 const COMPAT={fair:{profit:-.6,self:-.5,fair:.4},mission:{self:-.5,mission:.5},harmony:{harmony:.4,care:.3},care:{care:.3,harmony:.3},glory:{glory:-.7},profit:{profit:-.4,fair:-.5},curious:{curious:.4},self:{fair:-.3}};
@@ -123,7 +125,7 @@ function relate(g,r,c){
 }
 function setup(seed,cfg){
   cfg=cfgOf(cfg);seed=String(seed);
-  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1)),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],mal:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null,lastDep:-99,bread:0};
+  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1))+(cfg.tut?TUT_STORES:0),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],mal:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null,lastDep:-99,bread:0};
   const r=rng(seed+':crew:'+baseCode(cfg));
   shuffle(r,C.ROLES).slice(0,cfg.n).forEach(role=>g.crew.push(newPerson(g,r,role)));
   g.crew.forEach(c=>relate(g,r,c));
@@ -150,12 +152,13 @@ function today(g){
   const fog=g.cfg.m.fog&&act.length>1?pick(rng(g.seed+':fog:'+g.day+':'+g.port),act).id:-1;
   // When enough of the crew has lost faith in you, they send someone to say so, whatever else was going to happen today.
   const griev=act.filter(c=>c.trust<=P.depTrust);
-  if(g.day>=3&&act.length>=3&&griev.length>=Math.max(2,Math.ceil(act.length/3))&&g.day-g.lastDep>=P.depGap){
+  if(!g.cfg.tut&&g.day>=3&&act.length>=3&&griev.length>=Math.max(2,Math.ceil(act.length/3))&&g.day-g.lastDep>=P.depGap){
     const sp=spokesperson(r,griev);return g.cur={day:g.day,port:g.port,ev:C.DEPUTATION,s:sp.id,o:-1,fog,griev:griev.map(c=>c.id)};}
   const L=C.EVENTS.length,cyc=Math.floor((g.day-1)/L),order=shuffle(rng(g.seed+':ord:'+cyc),[...Array(L).keys()]);
   const wp=worstPair(act);
   const fits=ev=>ev.id==='feud'?!!(wp&&wp.v<=-1.5):ev.subj===2?act.length>=2:ev.subj===1?act.length>=1:true;
-  let ev=null;for(let t=0;t<L;t++){const e=C.EVENTS[order[((g.day-1)%L+t)%L]];if(fits(e)){ev=e;break;}}
+  let ev=g.cfg.tut?C.EVENTS.find(e=>e.id===TUT_PLAN[g.day-1]):null;
+  if(!ev)for(let t=0;t<L;t++){const e=C.EVENTS[order[((g.day-1)%L+t)%L]];if(fits(e)){ev=e;break;}}
   let s=pick(r,pool).id,o=-1;
   if(ev.subj===2){o=pick(r,pool.filter(c=>c.id!==s)).id;}
   const wl=(arr,f)=>wpick(r,arr,arr.map(f));
@@ -752,6 +755,6 @@ function tells(c){
   return {prim,sec};
 }
 
-root.Shipmates={P,MODS,regOf,mutual,weighLevel,weighEvent,baseCode,MAXSTR,VOYAGE,PORT_EVERY,daysFor,cfgOf,cfgCode,parseCode,drivesFor,profFor,watchesFor,setup,today,playDay,portInfo,doPort,
+root.Shipmates={P,TUT_DAYS,MODS,regOf,mutual,weighLevel,weighEvent,baseCode,MAXSTR,VOYAGE,PORT_EVERY,daysFor,cfgOf,cfgCode,parseCode,drivesFor,profFor,watchesFor,setup,today,playDay,portInfo,doPort,
   like,tells,scaleS,hOf,trueW,effW,probs,weakOf,rng,hash,secretShare,maskOf,byId};
 })(typeof window!=='undefined'?window:globalThis);
