@@ -9,6 +9,8 @@ Play it at <https://vzeddie.github.io/shipmates/>: every push to `main` updates 
 Every push to `main` builds `shipmates.html`, a single file with the scripts and fonts inlined, so it runs offline from anywhere. The newest build is always at
 [github.com/vzeddie/shipmates/releases/latest/download/shipmates.html](https://github.com/vzeddie/shipmates/releases/latest/download/shipmates.html), and each run also keeps it as a workflow artifact. Every build is also kept as its own release, versioned `v1.1`, `v1.2` and so on: each push to `main` keeps the major version and adds one to the minor. To start a new major version, run the *Build single-file game* workflow by hand from the Actions tab and choose `major` (`v1.7` becomes `v2.1`). To build it yourself, run `node build.js` (Node 18 or newer) and take `dist/shipmates.html`. Add `--no-fonts` to skip the font download.
 
+The *About* section at the bottom of the settings screen shows the version and commit the build was made from. `build.js` stamps them from the `SHIPMATES_VERSION` and `GITHUB_SHA` environment variables (a plain `index.html` says it's a development copy). Both the build and Pages workflows pass the version, so the live site and the release agree.
+
 ### Android
 
 Each release also has `shipmates.apk`, the same file in a bare WebView with no permissions. The newest is at

@@ -24,12 +24,27 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version is worked out from the existing tags
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
+      # The build workflow tags this commit with its version, but it runs alongside this one. So use that tag if it
+      # is already there, and otherwise work out the same next version it is about to use.
+      - name: Work out the version
+        id: version
+        run: |
+          git fetch --tags --force
+          v=$(git tag --points-at "$GITHUB_SHA" | grep -E '^v[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
+          [ -n "$v" ] || v=$(.github/scripts/next-version.sh)
+          echo "Version: $v"
+          echo "tag=$v" >> "$GITHUB_OUTPUT"
+
       - name: Build
+        env:
+          SHIPMATES_VERSION: ${{ steps.version.outputs.tag }}
         run: |
           node build.js
           mkdir site

@@ -34,7 +34,7 @@ canvas{image-rendering:pixelated;display:block}
 .bar{height:12px;background:var(--btn);border:2px solid var(--line);margin-top:6px}.bar span{display:block;height:100%;background:var(--amber)}
 .who{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;margin-top:10px}.who canvas{width:36px;height:52px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}td+td{text-align:right;padding-left:8px;white-space:nowrap}
-details summary{cursor:pointer;padding:6px 0;color:var(--teal)}ul{padding-left:18px;margin:6px 0}li{margin-bottom:4px}
+details summary{cursor:pointer;padding:6px 0;color:var(--teal)}a{color:var(--teal)}ul{padding-left:18px;margin:6px 0}li{margin-bottom:4px}
 select,input,textarea{width:100%}textarea{min-height:64px;resize:vertical;font-size:15px}
 label{display:block;margin-top:8px}
 nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav button{text-align:center}
@@ -76,6 +76,7 @@ html[data-look=felt] .coach{outline-color:var(--teal)}
 <script src="content.js"></script><script src="engine.js"></script><script src="sprites.js"></script>
 <script>
 'use strict';
+const BUILD={v:'__VERSION__',c:'__COMMIT__'},REPO='https://github.com/vzeddie/shipmates';   // stamped by build.js
 const S=window.Shipmates,C=window.ShipContent,app=document.getElementById('app'),KEY='shipmates-v3',BEST='shipmates-v3-best';
 const TIPS={
  goal:"Your goal is to work out what really drives each crewmate. At the end you name each drive and get a point for every one you get right. You also need to keep people fed and trusting you, since a crew that collapses or turns on you is hard to read, and in endless mode it ends your run.",
@@ -232,7 +233,11 @@ function startView(){
   <div class="panel"><label for="seed" class="small dim" style="margin-top:0">Voyage code (blank for a new one)</label><input id="seed" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="random">
   <button class="go" data-act="start">Come aboard</button>
   ${sv&&sv.seed&&!sv.revealed?`<button class="go alt" data-act="resume">Resume ${sv.cfg&&sv.cfg.tut?'the tutorial':esc(String(sv.seed).replace(/[^a-z0-9]/g,''))+'-'+esc(S.cfgCode(S.cfgOf(sv.cfg)))}</button>`:''}
-  <button class="go alt" data-act="tut">Play the tutorial${sv&&sv.seed&&!sv.revealed?' (replaces your saved voyage)':''}</button></div>`;
+  <button class="go alt" data-act="tut">Play the tutorial${sv&&sv.seed&&!sv.revealed?' (replaces your saved voyage)':''}</button></div>
+  <details class="panel"><summary><b class="px" style="font-size:18px">About</b></summary>
+  <p>Shipmates ${BUILD.v[0]==='_'?'(development copy)':esc(BUILD.v)}${BUILD.c&&BUILD.c[0]!=='_'?' · commit <a href="'+REPO+'/commit/'+esc(BUILD.c)+'" target="_blank" rel="noopener">'+esc(BUILD.c)+'</a>':''}</p>
+  <p>Source and releases: <a href="${REPO}" target="_blank" rel="noopener">github.com/vzeddie/shipmates</a></p>
+  <p class="small dim" style="margin-bottom:0">This game was built by AI (Claude, by Anthropic). The ideas, the tuning and the features all came from a human.</p></details>`;
 }
 function drivesList(D){
   return `<ul>${D.map(k=>`<li><b class="amber">${C.DRIVES[k].name}</b>: ${C.DRIVES[k].short}${C.DRIVES[k].prof?'':' <span class="tag">never admitted</span>'}</li>`).join('')}</ul>`;

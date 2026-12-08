@@ -38,16 +38,6 @@ jobs:
           node --check sprites.js
           node --check build.js
 
-      # Inlines the scripts and fonts into dist/shipmates.html and checks the result.
-      - name: Build
-        run: node build.js
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shipmates
-          path: dist/shipmates.html
-          if-no-files-found: error
-
       # Every build gets the next version: the same major version with the minor bumped (v1.1, v1.2, ...).
       # To start a new major version, run this workflow by hand and choose "major" (v1.7 -> v2.1).
       - name: Work out the version
@@ -58,6 +48,19 @@ jobs:
           v=$(.github/scripts/next-version.sh)
           echo "Version: $v"
           echo "tag=$v" >> "$GITHUB_OUTPUT"
+
+      # Inlines the scripts and fonts into dist/shipmates.html and checks the result. The version and commit
+      # end up in the game's About section.
+      - name: Build
+        env:
+          SHIPMATES_VERSION: ${{ steps.version.outputs.tag }}
+        run: node build.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shipmates
+          path: dist/shipmates.html
+          if-no-files-found: error
 
       - name: Publish the versioned release
         env:
