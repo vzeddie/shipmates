@@ -23,6 +23,12 @@ base64 -w0 release.jks   # paste as ANDROID_KEYSTORE_BASE64
 
 Keep `release.jks` somewhere safe: an APK signed with a different key can't update one that's installed.
 
+## Tutorial
+
+The first time you open the game it starts a scripted 10-day voyage (Level 1, four crew, Easy stores, no modifiers) with a coach panel on every day. It covers what a day is, how to pick who does a job, how to watch someone at night (and why watching the same person twice in a row backfires), how to name drives in the crew notes, and, in teal notes beside each report section and each action, what that piece of information might say about someone. You still make every choice; the coach only suggests. The crew and the order of events are fixed (`TUT_PLAN` in `engine.js`, seed `t142`) and a bit more forgiving: extra stores and slightly warmer crew. Reading 3 of 4 drives right is a win. Every sailor in a 40-run test who watched only four nights in total read at least 3 of 4.
+
+*Skip tutorial* is on every tutorial screen. Finishing or skipping it saves a flag in localStorage (`shipmates-v3-tutorial`), as does starting any other voyage, and anyone who already has a saved voyage never sees it. *Play the tutorial* on the settings screen runs it again. A tutorial left half done resumes on the next visit. It has no voyage code and no best score.
+
 ## Settings
 
 - **Mode:** Voyage (20 or 30 days) or Endless (ports every 10 days, crew turnover, shrinking supplies)

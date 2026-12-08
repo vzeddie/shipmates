@@ -50,6 +50,7 @@ nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav butto
 .stack button.cw0{border-left:8px solid #5cc8b4}.stack button.cw1{border-left:8px solid #d9d05a}.stack button.cw2{border-left:8px solid #e8803f}.stack button.cw3{border-left:8px solid #e0524a}
 .sw{display:inline-block;width:10px;height:10px;margin:0 3px 0 8px;vertical-align:baseline}
 .ent p{margin:5px 0}
+.coach{border-color:var(--teal)}.coach ol{margin:6px 0;padding-left:22px}.coach li.done{color:var(--dim)}.coach+h2{margin-top:14px}.skip{flex:none;padding:4px 10px;font-size:13px;color:var(--dim)}
 /* Felt and enamel pins. This is a look only, and everything below is scoped to html[data-look=felt]. */
 html[data-look=felt]{--bg:#33283f;--panel:#4b3a5c;--line:#7a6794;--ink:#fff6e6;--dim:#d6c8e0;--amber:#ffc95e;--teal:#7fe0c8;--coral:#ff9a86;--btn:#5f4a76;--tipbg:#3a2f55;--tipink:#efe6f7;--pipoff:#7a6592;--pin:#d9b45a;--stitch:rgba(255,246,230,.5);--rim:#1f1630;
  --felt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 .96 0 0 0 0 .9 0 0 0 1.2 -.55'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23f)'/%3E%3C/svg%3E")}
@@ -70,6 +71,7 @@ html[data-look=felt] .tip{border-radius:0 10px 10px 0}
 html[data-look=felt] .bar{border-radius:8px;overflow:hidden}
 html[data-look=felt] .pips i{border-radius:2px}
 html[data-look=felt] .modgroup{border-radius:12px}
+html[data-look=felt] .coach{outline-color:var(--teal)}
 </style></head><body><main id="app"></main>
 <script src="content.js"></script><script src="engine.js"></script><script src="sprites.js"></script>
 <script>
@@ -135,7 +137,7 @@ const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'±0';
 const byId=id=>S.byId(g,id);
 const nm=id=>{const c=id>=0?byId(id):null;return c?c.name:'';};
 const gu=id=>guesses[id]||(guesses[id]=['','']);
-const code=()=>g.seed+'-'+S.cfgCode(g.cfg);
+const code=()=>g.cfg.tut?'tutorial':g.seed+'-'+S.cfgCode(g.cfg);
 const newSeed=()=>Math.random().toString(36).slice(2,7).replace(/[^a-z0-9]/g,'a');
 const q=k=>`<button class="q" data-act="tip" data-k="${k}" aria-expanded="${tips.has(k)}" aria-label="Explain">?</button>`;
 const tb=k=>tips.has(k)?`<div class="tip">${TIPS[k]}</div>`:'';
@@ -145,10 +147,11 @@ const dn=(k,c)=>C.DRIVES[k].name+(k==='kin'?': '+nm(c.partner):k==='grudge'?': '
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}},
   set(){try{localStorage.setItem(KEY,JSON.stringify({seed:g.seed,cfg:g.cfg,hist,guesses,revealed}));}catch(e){}},
   best(){try{return JSON.parse(localStorage.getItem(BEST))||{};}catch(e){return {};}},
-  setBest(b){try{localStorage.setItem(BEST,JSON.stringify(b));}catch(e){}}};
+  setBest(b){try{localStorage.setItem(BEST,JSON.stringify(b));}catch(e){}},
+  clear(){try{localStorage.removeItem(KEY);}catch(e){}}};
 
 function begin(seed,c,h,gs,rv){
-  g=S.setup(seed,c);hist=[];guesses={};
+  g=S.setup(seed,c);hist=[];guesses={};if(!g.cfg.tut)setTutDone();   // starting any other voyage counts as having moved on
   (h||[]).forEach(e=>{if(g.over)return;
     if(e.p){if(g.portDue){S.doPort(g,e.p);hist.push(e);}}
     else if(e.d&&!g.portDue){S.playDay(g,{c:e.d[0],watch:e.d[2],half:e.d[3],who:e.d[4]});hist.push(e);}});
@@ -226,7 +229,8 @@ function startView(){
   <div class="h modrow"><button class="mt" data-act="look" aria-pressed="${!!look}"><b>Felt and enamel pins</b><br><span class="dim">A felt scene, with the crew and the cat as enamel pins.</span></button>${q('look')}</div>${tb('look')}</div>
   <div class="panel"><label for="seed" class="small dim" style="margin-top:0">Voyage code (blank for a new one)</label><input id="seed" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="random">
   <button class="go" data-act="start">Come aboard</button>
-  ${sv&&sv.seed&&!sv.revealed?`<button class="go alt" data-act="resume">Resume ${esc(String(sv.seed).replace(/[^a-z0-9]/g,''))}-${esc(S.cfgCode(S.cfgOf(sv.cfg)))}</button>`:''}</div>`;
+  ${sv&&sv.seed&&!sv.revealed?`<button class="go alt" data-act="resume">Resume ${sv.cfg&&sv.cfg.tut?'the tutorial':esc(String(sv.seed).replace(/[^a-z0-9]/g,''))+'-'+esc(S.cfgCode(S.cfgOf(sv.cfg)))}</button>`:''}
+  <button class="go alt" data-act="tut">Play the tutorial${sv&&sv.seed&&!sv.revealed?' (replaces your saved voyage)':''}</button></div>`;
 }
 function drivesList(D){
   return `<ul>${D.map(k=>`<li><b class="amber">${C.DRIVES[k].name}</b>: ${C.DRIVES[k].short}${C.DRIVES[k].prof?'':' <span class="tag">never admitted</span>'}</li>`).join('')}</ul>`;
@@ -257,6 +261,7 @@ function dayView(){
   return `${header()}
   <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
   ${cur.fog>=0?`<p class="small coral" style="margin:8px 0 0">Fog today: you won't see what ${esc(nm(cur.fog))} does.</p>`:''}
+  ${tut()?tutDay(cur):''}
   <div class="panel"><div class="row between"><h3 class="amber">${esc(evTitle)}</h3>${hardm?`<span class="tag">${CALL[S.weighEvent(ev)]}</span>`:''}</div><p>${esc(fill(ev.text))}</p>
   <div class="stack">${ev.ch.map((ch,i)=>silent&&ch[1].ask?'':`<button class="${hardm?'cw'+S.weighLevel(ch):''}" data-act="choice" data-i="${i}" aria-pressed="${sel.c===i}"><b>${esc(fill(ch[0]))}</b><br><span class="small dim">${esc(cost(ch,cur,sName()))}</span></button>`).join('')}</div>${hardm?'<p class="small dim" style="margin-bottom:0">Edge colour: <i class="sw" style="background:#5cc8b4"></i>free <i class="sw" style="background:#d9d05a"></i>a little <i class="sw" style="background:#e8803f"></i>costly <i class="sw" style="background:#e0524a"></i>brutal</p>':''}${ev.ask&&auto?`<p class="small dim" style="margin-bottom:0">By lot: ${esc(nm(cur.s))}.${tradeNote?' '+tradeNote:''}</p>`:''}</div>
 ${whoPanel}  <div class="panel"><div class="h"><h3>${cam?'Cameras tonight':'Watch tonight'}</h3>${q(cam?'m_cam':'watch')}</div>${tb(cam?'m_cam':'watch')}
@@ -280,18 +285,18 @@ function caughtText(n){
 function reportView(){
   const c=id=>byId(id),line=(id,t,extra)=>`<div class="who">${portrait(c(id))}<div><b>${esc(c(id).name)}</b> ${esc(t)}${extra||''}</div></div>`;
   const nights=rep.night.length?rep.night.map(n=>n.fog?`<p class="dim">${esc(c(n.id).name)} was lost in the fog, so you saw nothing of their night.</p>`:n.text===null?`<p class="dim">${esc(c(n.id).name)} was laid up and did nothing.</p>`:
-    line(n.id,n.text,(n.noticed&&!g.cfg.m.cam?'<div class="small coral">They knew you were watching, and may have played to it.</div>':'')+(n.mal?`<div class="small teal">${caughtText(n)}</div>`:''))).join(''):'<p class="dim">You slept through the night, so whatever happened, happened.</p>';
-  const d=rep.duty,dutyTxt=!d?'':d.refused?(d.fog?`<p>${esc(c(d.id).name)} was sent out into the fog, and the job never got done. <span class="small">Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small coral">The job goes undone. Stores ${signed(rep.dutyStores)}.</div>`)):d.none?`<p class="dim">Nobody was sent, so the job went undone (stores ${signed(rep.dutyStores)}).</p>`:d.fog?`<p>${esc(c(d.id).name)} took it on out in the fog, so you didn't see how. <span class="small">${GAIN[d.gain]} Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match&&g.cfg.m.spec?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`);
+    line(n.id,n.text,(n.noticed&&!g.cfg.m.cam?'<div class="small coral">They knew you were watching, and may have played to it.</div>':'')+(n.mal?`<div class="small teal">${caughtText(n)}</div>`:'')+mean(n.id,'night'))).join(''):'<p class="dim">You slept through the night, so whatever happened, happened.</p>';
+  const d=rep.duty,dutyTxt=!d?'':d.refused?(d.fog?`<p>${esc(c(d.id).name)} was sent out into the fog, and the job never got done. <span class="small">Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small coral">The job goes undone. Stores ${signed(rep.dutyStores)}.</div>`)):d.none?`<p class="dim">Nobody was sent, so the job went undone (stores ${signed(rep.dutyStores)}).</p>`:d.fog?`<p>${esc(c(d.id).name)} took it on out in the fog, so you didn't see how. <span class="small">${GAIN[d.gain]} Stores ${signed(rep.dutyStores)}.</span></p>`:line(d.id,d.text,`<div class="small">${GAIN[d.gain]}${d.match&&g.cfg.m.spec?' (specialist)':''} Stores ${signed(rep.dutyStores)}.</div>`+mean(d.id,'duty'));
   const btn=g.over?'Make your call':g.portDue?'Dock at port':'Next day';
-  return `<h2>Day ${rep.day}: ${esc(rep.title)}</h2><p class="small dim">${esc(rep.text)}</p><p class="amber">${esc(rep.choice)}</p><p>${esc(rep.outcome)}${rep.fit&&g.cfg.m.spec?' <span class="small dim">(Somebody adept at this went.)</span>':''}</p>
-  <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much of a reaction.</p>'}</div>
-  <div class="panel"><h3>In front of you</h3>${rep.pub.map(p=>p.fog?`<p class="dim">${esc(c(p.id).name)} was lost in the fog.</p>`:line(p.id,p.text,p.quip&&!g.cfg.m.silent?`<div class="small dim">“${esc(p.quip)}”</div>`:'')).join('')||'<p class="dim">Everyone is laid up, so nobody does anything.</p>'}${strip(rep.sDay,'Strength while this happened')}${rep.stakes>=2?'<p class="small dim">A call this heavy makes it hard to keep up an act.</p>':''}</div>
-  ${rep.social&&rep.social.length?`<div class="panel"><div class="h"><h3>Around the ship</h3>${q('crew')}</div>${tb('crew')}${rep.social.map(x=>`<p>${esc(x.text)}</p>`).join('')}</div>`:''}
+  return `${tut()?coach('Tutorial: day '+rep.day+' of '+S.daysFor(g.cfg),rep.day===1?'<p class="small" style="margin:0">Teal notes like this one explain what each part of the report is, and what it might say about the crew.</p>':''):''}<h2>Day ${rep.day}: ${esc(rep.title)}</h2><p class="small dim">${esc(rep.text)}</p><p class="amber">${esc(rep.choice)}</p><p>${esc(rep.outcome)}${rep.fit&&g.cfg.m.spec?' <span class="small dim">(Somebody adept at this went.)</span>':''}</p>
+  <div class="panel"><div class="h"><h3>How they took it</h3>${q('reacts')}</div>${tb('reacts')}${help('reacts')}${rep.reacts.length?rep.reacts.map(r=>line(r.id,r.t)).join(''):'<p class="dim">Nobody shows much of a reaction.</p>'}</div>
+  <div class="panel"><h3>In front of you</h3>${help('pub')}${rep.pub.map(p=>p.fog?`<p class="dim">${esc(c(p.id).name)} was lost in the fog.</p>`:line(p.id,p.text,(p.quip&&!g.cfg.m.silent?`<div class="small dim">“${esc(p.quip)}”</div>`:'')+mean(p.id,'pub'))).join('')||'<p class="dim">Everyone is laid up, so nobody does anything.</p>'}${strip(rep.sDay,'Strength while this happened')}${rep.stakes>=2?'<p class="small dim">A call this heavy makes it hard to keep up an act.</p>':''}</div>
+  ${rep.social&&rep.social.length?`<div class="panel"><div class="h"><h3>Around the ship</h3>${q('crew')}</div>${tb('crew')}${help('social')}${rep.social.map(x=>`<p>${esc(x.text)}</p>`).join('')}</div>`:''}
   ${rep.rumor?`<div class="panel"><h3>Word going round</h3>${line(rep.rumor.teller,rep.rumor.text)}</div>`:''}
-  ${d?`<div class="panel"><h3>${g.cfg.m.spec?'The job: '+esc(d.name):'The job'}</h3>${dutyTxt}</div>`:''}
-  <div class="panel"><h3 class="teal">After lights out</h3>${g.cfg.m.cam?'<p class="small dim">The cameras caught everyone, and everyone knew.</p>':''}${nights}${rep.night.length?strip(rep.sNight,'Strength at lights out'):''}</div>
-  ${rep.conf&&rep.conf.length?`<div class="panel"><div class="h"><h3>A word in private</h3>${q('private')}</div>${tb('private')}${rep.conf.map(x=>line(x.id,x.text)).join('')}</div>`:''}
-  <div class="panel"><h3>Morning count</h3><table>
+  ${d?`<div class="panel"><h3>${g.cfg.m.spec?'The job: '+esc(d.name):'The job'}</h3>${help('job')}${dutyTxt}</div>`:''}
+  <div class="panel"><h3 class="teal">After lights out</h3>${help('night')}${help('knew')}${g.cfg.m.cam?'<p class="small dim">The cameras caught everyone, and everyone knew.</p>':''}${nights}${rep.night.length?strip(rep.sNight,'Strength at lights out'):''}</div>
+  ${rep.conf&&rep.conf.length?`<div class="panel"><div class="h"><h3>A word in private</h3>${q('private')}</div>${tb('private')}${help('conf')}${rep.conf.map(x=>line(x.id,x.text)).join('')}</div>`:''}
+  <div class="panel"><h3>Morning count</h3>${help('count')}<table>
   <tr><td>Stores yesterday</td><td>${rep.start}</td></tr><tr><td>Your decision</td><td>${signed(rep.evStores)}</td></tr>${d?`<tr><td>The job</td><td>${signed(rep.dutyStores)}</td></tr>`:''}
   <tr><td>Rations (${rep.half?'half':'full'})</td><td>${signed(rep.rations)}</td></tr>
   <tr><td><b>Changed overnight</b></td><td><b class="${rep.nightStores<0?'coral':rep.nightStores>0?'teal':''}">${signed(rep.nightStores)}</b></td></tr><tr><td>Stores now</td><td>${rep.end}</td></tr></table>
@@ -323,6 +328,7 @@ function notesView(call){
   const aboard=g.crew;
   return `<h2>${call?(g.end==='mutiny'?'The crew takes the ship':g.end==='drift'?'Adrift':'Before they disembark'):'Crew notes'}</h2>
   <p class="small dim">${call?(g.end==='mutiny'?'Most of the crew has stopped trusting you. Before they put you off at the station, say what you think drove each of them.':g.end==='drift'?'Nobody is left on their feet. Before anyone answers the rescue beacon, say what you think drove each of them.':'Say what you think drove each of them.'):'Reads can change any time.'} Two people can share a drive, though it’s unusual.</p>
+  ${tut()?tutNotes(call):''}
   <div class="h"><span class="small dim">Your reads are saved to the logbook daily.</span>${q('notes')}</div>${tb('notes')}
   ${aboard.map(c=>`<div class="panel"><div class="who" style="margin-top:0">${portrait(c)}<div><b>${esc(c.name)}</b> <span class="dim">${c.role.name}</span>
   <div class="small">${esc(c.quirk)}</div>${g.cfg.m.silent?'':`<div class="small amber">Says: “${C.DRIVES[c.claim].claim}”</div>`}
@@ -422,14 +428,14 @@ function revealView(){
   const up=g.crew.filter(c=>c.str>0).length,frac=sc.ok/Math.max(1,sc.tot);
   const verdict=frac>=.99?'You knew exactly who you sailed with.':frac>=.7?'You read most of the room.':frac>=.45?'Some of them made sense to you.':frac>0?'Most of them stayed strangers to you.':'They all stayed strangers to you.';
   return `<h2>${g.end==='mutiny'?'Mutiny':endless?'Adrift':esc(g.planet)}</h2>
-  <p class="px amber" style="font-size:20px">${sc.ok} of ${sc.tot} read correctly</p><p>${verdict}</p>
+  <p class="px amber" style="font-size:20px">${sc.ok} of ${sc.tot} read correctly</p><p>${verdict}</p>${tut()?tutEnd(sc):''}
   ${g.cfg.m.loyal&&g.lead!==null&&byId(g.lead)?`<p class="small dim">By the end, the crew believed you favoured ${esc(byId(g.lead).name)}.</p>`:''}
-  <p class="small dim">${g.end==='mutiny'&&!endless?`The crew took the ship on day ${g.day}.`:endless?`You lasted ${g.day} days and ${g.port} port${g.port===1?'':'s'}.${best?' Best at these settings: '+best.days+' days, '+best.ok+'/'+best.tot+' reads.':''}`:`${up} of ${g.crew.length} walked off the ship. ${g.stores} stores left.`} Voyage ${esc(code())}.</p>
+  <p class="small dim">${g.end==='mutiny'&&!endless?`The crew took the ship on day ${g.day}.`:endless?`You lasted ${g.day} days and ${g.port} port${g.port===1?'':'s'}.${best?' Best at these settings: '+best.days+' days, '+best.ok+'/'+best.tot+' reads.':''}`:`${up} of ${g.crew.length} walked off the ship. ${g.stores} stores left.`}${tut()?'':' Voyage '+esc(code())+'.'}</p>
   <canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
   ${malReveal()}
   ${g.crew.map(c=>revealCard(c)).join('')}
   ${g.gone.length?`<details class="panel"><summary>Earlier crew (${g.gone.length})</summary>${g.gone.map(c=>revealCard(c)).join('')}</details>`:''}
-  <button class="go" data-act="new">New crew</button>
+  <button class="go" data-act="new">${tut()?'Play a full voyage':'New crew'}</button>
   <nav><button data-act="replay">Replay ${esc(code())}</button><button data-act="log">Logbook</button></nav><nav><button data-act="home">Settings</button></nav>
   <p class="small dim">A replay keeps the same crew and drives. Different choices change what happens.</p>`;
 }
@@ -565,10 +571,12 @@ app.addEventListener('click',e=>{
   if(a==='start'){const raw=document.getElementById('seed').value.toLowerCase().replace(/[^a-z0-9-]/g,'');const p=S.parseCode(raw);
     if(raw&&!p){app.querySelector('#seed').setCustomValidity('Use letters and numbers');return;}
     if(p&&p.cfg)cfg=p.cfg;begin(p?p.seed:newSeed(),cfg);return;}
-  if(a==='resume'){const s=store.get();if(s){cfg=S.cfgOf(s.cfg);begin(String(s.seed).replace(/[^a-z0-9]/g,''),cfg,s.hist,s.guesses,s.revealed);}return;}
-  if(a==='new'){begin(newSeed(),g.cfg);return;}
+  if(a==='resume'){resume();return;}
+  if(a==='tut'){startTut();return;}
+  if(a==='tutskip'){setTutDone();store.clear();cfg=plain(g.cfg);view='start';err='';render(true);return;}
+  if(a==='new'){begin(newSeed(),plain(g.cfg));return;}
   if(a==='replay'){begin(g.seed,g.cfg);return;}
-  if(a==='home'){if(g)cfg=S.cfgOf(g.cfg);view='start';render(true);return;}
+  if(a==='home'){if(g)cfg=plain(g.cfg);view='start';render(true);return;}
   if(a==='choice'){sel.c=i;render();return;}
   if(a==='who'){sel.who=sel.who===i?null:i;if(sel.who===i)pop(i);render();return;}
   if(a==='watch'){toggleWatch(i);render();return;}
@@ -581,7 +589,7 @@ app.addEventListener('click',e=>{
     hist.push({p:gu(c.id).slice(),gs:snap()});portRec=S.doPort(g,gu(c.id).slice());store.set();view='portdone';render(true);return;}
   if(a==='mutiny'){hist.push({p:[],gs:snap()});S.doPort(g,[]);store.set();view='call';render(true);return;}
   if(a==='castoff'){sel=Object.assign(fresh(),{half:sel.half});view='day';render(true);return;}
-  if(a==='reveal'){err=validate(g.crew);if(err){render();return;}revealed=true;finish();store.set();view='reveal';render(true);return;}
+  if(a==='reveal'){err=validate(g.crew);if(err){render();return;}revealed=true;if(g.cfg.tut)setTutDone();finish();store.set();view='reveal';render(true);return;}
 });
 function toggleWatch(id){const c=byId(id);if(g.cfg.m.cam||!c||c.str<=0)return;const W=S.watchesFor(g.crew.length);
   if(sel.watch.includes(id))sel.watch=sel.watch.filter(x=>x!==id);else{sel.watch.push(id);pop(id);if(sel.watch.length>W)sel.watch.shift();}}
@@ -598,5 +606,71 @@ function endDay(){
 app.addEventListener('toggle',e=>{if(e.target.id==='mal')malOpen=e.target.open;},true);
 app.addEventListener('input',e=>{if(e.target.id==='note')note=e.target.value;if(e.target.id==='seed')e.target.setCustomValidity('');});
 app.addEventListener('change',e=>{const id=e.target.dataset.g;if(id!==undefined){gu(id)[+e.target.dataset.k]=e.target.value;err='';store.set();}});
-render();
+
+// ---------- the tutorial: a scripted first voyage ----------
+// Same crew and the same gentle events every time (see TUT_PLAN in engine.js), picked so that anyone who watches a few
+// nights and compares what people say with what they do can read it. You still choose everything; the coach only suggests.
+const TUT_KEY='shipmates-v3-tutorial',TUT_SEED='t142',TUT_CFG={mode:'voyage',level:1,depth:1,n:4,diff:0,tut:1};
+const tutDone=()=>{try{return !!localStorage.getItem(TUT_KEY);}catch(e){return true;}};   // no storage: don't nag on every visit
+const setTutDone=()=>{try{localStorage.setItem(TUT_KEY,'1');}catch(e){}};
+const plain=c=>S.cfgOf(Object.assign({},c,{tut:0}));
+const tut=()=>!!(g&&g.cfg.tut);
+const coach=(title,body)=>`<div class="panel coach"><div class="h"><h3 class="teal">${title}</h3><button class="skip" data-act="tutskip">Skip tutorial</button></div>${body}</div>`;
+const steps=l=>`<ol>${l.map(([ok,t])=>`<li class="${ok?'done':''}">${ok?'✓ ':''}${t}</li>`).join('')}</ol>`;
+function startTut(){begin(TUT_SEED,Object.assign({},TUT_CFG));}
+function resume(){const s=store.get();if(s){cfg=plain(s.cfg);begin(String(s.seed).replace(/[^a-z0-9]/g,''),S.cfgOf(s.cfg),s.hist,s.guesses,s.revealed);}}
+function tutDay(cur){
+  const d=g.day,ev=cur.ev,nmI=i=>esc(g.crew[i%g.crew.length].name),last=g.lastWatch.map(id=>esc(nm(id))).join(' and ');
+  const u=g.crew.filter(c=>!c.seen.length).map(c=>esc(c.name)),unseen=u.length?`You haven’t watched ${u.join(' or ')} at night yet.`:'You’ve watched everyone at least once.';
+  const chose=sel.c!==null&&(sel.who!==null||!ev.ask||!/\{s\}/.test(ev.ch[sel.c][0])),watch=sel.watch.length>0;
+  const T={
+   1:['Welcome aboard, Captain',`<p>You command ${esc(g.ship)}, bound for ${esc(g.planet)}, ${S.daysFor(g.cfg)} days away. Each of your four crew is secretly driven by one of six things (the <b>Drives</b> button lists them). They’ll tell you what drives them, and some of them are lying. At the end you name every drive, and 3 right out of 4 is a win.</p><p>Every day runs the same way:</p>`+
+     steps([[chose,'Choose a response to the event. Nothing in this voyage can sink you, so go with your gut.'],[watch,`Choose someone to watch tonight. People do what they really want when they think nobody’s looking. Try ${nmI(0)}.`],[false,'Leave rations on Full and end the day.']])],
+   2:['Who does what',`<p>Some events need one person, and you pick who. How they go about a job is a clue about them. The bars under each name are strength: tired people do worse work and can’t keep up an act.</p>`+
+     steps([[chose,'Choose a response, and who goes if it needs somebody.'],[watch,`Watch someone new. ${last} would notice you again and put on a show. Try ${nmI(1)}.`]])],
+   3:['Naming drives',`<p>Time for a first guess. Tap <b>Crew notes</b> at the bottom and pick a drive from each crewmate’s dropdown. “Not sure yet” is fine, and you can change any read at any time: each change is saved in the logbook. What someone <i>says</i> may be a lie, so weigh it against what you’ve seen. Their history is listed under their name. Tonight, try ${nmI(2)}.</p>`],
+   4:['One person in the spotlight',`<p>${unseen} Some events put one person in the spotlight, and what they do with the ration says more than any speech. A single sighting can mislead, but when someone does the same sort of thing twice, believe it.</p>`],
+   5:['Follow your doubts',`<p>${unseen} Watch whoever you’re least sure of, since a person you’ve already pinned down teaches you little. Do your Crew notes still match what you’ve seen?</p>`],
+   6:['Just ask',`<p>This is a chance to ask someone what they really want. People who trust you are likelier to tell the truth, and what they say is still a claim, so weigh it against their nights.</p>`],
+   7:['Jobs, again',`<p>Pick someone for the job and see how they go about it. Rushing it, doing it properly, asking whose turn it is: every style says something. ${unseen}</p>`],
+   8:['Check your notes',`<p>Open <b>Crew notes</b> and read “Seen at night” for anyone you’re unsure of. Look for the same sort of thing twice, and for claims that never match what they do.</p>`],
+   9:['Close the gaps',`<p>Tomorrow is the last day. ${unseen} Tonight, watch the person you’re least sure of.</p>`],
+   10:['Last day',`<p>When you end today, the voyage is over and you make your final call: name every crewmate’s drive. Check your Crew notes first if your thinking has changed.</p>`]}[d];
+  return T?coach(`Tutorial: day ${d} of ${S.daysFor(g.cfg)}. ${T[0]}`,T[1]):'';
+}
+function tutNotes(call){
+  return coach(call?'Your final call':'Naming drives',call
+    ?`<p>Pick a drive for everyone, then reveal the truth. Three right out of four wins. Trust what you saw at night over what people said, and something you saw twice over something you saw once.</p>`
+    :`<p>Pick a drive for each crewmate from their dropdown. “Not sure yet” is fine, and you can change a read whenever you like. <b>Says</b> is what they claim, which may be a lie. Open <b>Seen at night</b> and <b>Seen in the open</b> under a name to go back over everything you’ve watched of them. Tap <b>Back</b> when you’re done.</p>`);
+}
+function tutEnd(sc){const win=sc.ok>=3;
+  return `<div class="panel coach"><h3 class="${win?'teal':'amber'}">${win?'Tutorial complete: you win!':'Not quite.'}</h3><p>${win?`You read ${sc.ok} of ${sc.tot}. That’s the whole game: watch people at night, compare it with what they say and do in the open, and name them.`:`You read ${sc.ok} of ${sc.tot}, and three wins it.`} Under each crewmate, <b>What gave them away</b> shows the moments that tipped them, and <b>All their nights</b> lists everything they did.</p><p class="small dim" style="margin-bottom:0">A full voyage is 20 days with more to juggle, and you can switch on modifiers in Settings.</p></div>`;}
+// In the tutorial, each action carries a plain note on what it might say about the person. It only says what the action
+// leans towards, so it's a clue and not an answer: public acts are mostly performance, and night acts are closer to the truth.
+function mean(id,kind){
+  const o=tut()&&rep.obs.find(x=>x.who===id&&x.kind===kind);if(!o)return '';
+  const a=o.acts[o.i],f=a.f||{},D=S.drivesFor(g.cfg.level),name=k=>C.DRIVES[k].name,who=a.to!==undefined?esc(nm(a.to)):'';
+  const pos=D.filter(k=>f[k]>=.9).sort((x,y)=>f[y]-f[x]),neg=D.filter(k=>f[k]<=-.8),t=[];
+  if(pos.length)t.push('leans '+pos.map(name).join(' or '));
+  if(neg.length)t.push('goes against '+neg.map(name).join(' or '));
+  if(who&&f.help)t.push('looking after '+who+' hints at Romantic if it is always the same person, Protector if it is whoever has it worst');
+  else if(who&&f.hurt)t.push('being unkind to '+who+' is often just a short temper');
+  return `<div class="small teal">Might mean: ${t.join('; ')||'nothing in particular'}.</div>`;}
+const TUT_HELP={
+ reacts:'Faces show how your call landed, but people perform, so this is the weakest clue. Notice who reacts the way their claim says they would.',
+ pub:'What each person does with you watching. They mostly act out what they claim, with a little of the real drive leaking through, so on its own this proves little. A claim that never matches what you see at night is worth doubting. The bars under the names are strength: tired people show more of themselves.',
+ night:'Only the people you watched show up here. At night people do what they really want, so this is your best evidence. One night is one sample, so wait for the same sort of thing twice before you believe it.',
+ knew:'Watching the same person two nights running makes them put on a show for you, so that night tells you less. Rotate who you watch.',
+ job:'How someone goes about a job (rushing it, doing it properly, keeping a spare part, asking whose turn it is) is a clue, and someone suited to the trade does it better.',
+ social:'Friendships, quarrels and cold shoulders. Who sticks up for whom hints at who is devoted to whom, and who steps in between quarrels hints at who wants peace.',
+ conf:'Somebody who trusts you tells you what they saw, and it is always true. Who speaks up, and about whom, says something about them too. If someone admits that what they told you wasn’t the whole truth, their claim was a lie.',
+ count:'Stores feed the crew: a full ration costs one per person. Keep them above zero and nobody goes hungry.'};
+const TUT_SEEN={reacts:r=>r.reacts.length,pub:r=>r.pub.length,night:r=>r.night.length,knew:r=>r.night.some(n=>n.noticed),job:r=>r.duty,social:r=>r.social&&r.social.length,conf:r=>r.conf&&r.conf.length,count:()=>1};
+// Each explanation shows once, in the first report where its section turns up.
+const help=k=>tut()&&TUT_SEEN[k](rep)&&!g.reports.slice(0,-1).some(TUT_SEEN[k])?`<div class="tip">${TUT_HELP[k]}</div>`:'';
+
+// First visit: straight into the tutorial (or back to one left half done). Anyone who already has a voyage saved has moved on.
+{const sv0=store.get();
+if(sv0&&sv0.seed&&!(sv0.cfg&&sv0.cfg.tut))setTutDone();
+if(tutDone())render();else if(sv0&&sv0.seed)resume();else startTut();}
 </script></body></html>
