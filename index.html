@@ -127,7 +127,7 @@ const MAL=[['sab','Saboteur','Tampers with your reads, your notes and the logboo
 const MALNAME={sab:'saboteur',pirate:'pirate'};
 const MODS=[['secret','Secret drives','Everyone has a second, hidden drive as well.'],['narrow','Process of elimination','Every 3 days, one wrong drive is struck off each list.'],['silent','Silent crew','Nobody says what drives them.'],['auto','Picked by lot','A random crewmate does every job and gets every favour or burden.'],['hard','Weight of the call','Colour-codes each choice from cheap to costly.'],['cam','Cameras','See everyone every night, but they know.'],['stakes','Stakes rise','Heavy calls make people drop the act.'],['fog','Fog','One crewmate is out of sight each day.'],['rumor','Rumours','The crew tell tales about each other. Some are false.'],['loyal','Loyalty','Favour someone and the rest notice.'],['clock','Mutiny clock','A visible countdown when the crew turns on you.'],['blind','No logbook','Only your own notes, no records.'],['spec','Show the specialist','Names each job and stars whoever fits it best.']];
 const CALL=['Easy call','Some cost','Hard call','Brutal call'];
-let malOpen=false,g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
+let malOpen=false,modsOpen=false,g=null,hist=[],guesses={},view='start',sel=null,rep=null,err='',revealed=false,portRec=null,back='day',note='';
 const tips=new Set();
 const fresh=()=>({c:null,who:null,watch:[],half:false});
 sel=fresh();
@@ -220,11 +220,13 @@ function startView(){
   <div class="h lab"><span>Stores</span>${q('stores')}</div>${tb('stores')}${seg('diff',[[0,'Easy'],[1,'Medium'],[2,'Hard'],[3,'Impossible']])}
   ${hard?'<p class="small coral">Brutal: at these settings even a perfect observer would read less than half the crew.</p>':''}
   <details><summary>The ${D.length} drives in play</summary>${drivesList(D)}</details></div>
-  <div class="panel"><h3>Modifiers</h3><p class="small dim" style="margin-top:0">Optional. Each one changes the game and gets its own best score.</p>
+  <div class="panel"><details id="mods" ${modsOpen?'open':''}><summary><b class="px" style="font-size:18px">Modifiers</b> <span class="small dim">${(n=>n?n+' on':'optional')(MODS.filter(([k])=>k==='secret'?cfg.depth===2:cfg.m[k]).length+MAL.filter(([k])=>cfg.m[k]).length)}</span></summary>
+  <p class="small dim" style="margin-top:0">Optional, and they make the game harder to read. Each one changes the game and gets its own best score.</p>
   ${MODS.map(([k,name,desc])=>{const on=k==='secret'?cfg.depth===2:!!cfg.m[k],tk=k==='secret'?'depth':'m_'+k;return `<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${on}" ${k==='rumor'&&cfg.m.silent?'disabled':''}><b>${name}</b><br><span class="dim">${k==='rumor'&&cfg.m.silent?'Off while the crew is silent.':desc}</span></button>${q(tk)}</div>${tb(tk)}`;}).join('')}
   ${(()=>{const on=MAL.filter(([k])=>cfg.m[k]).map(x=>x[1]);return `<details id="mal" class="modgroup" ${malOpen?'open':''}><summary><b>Malicious intents</b> <span class="small dim">${on.length?on.join(' + '):'off'}</span></summary>
   <div class="h"><p class="small dim" style="margin:0">Someone aboard is working against you, which is best saved for when you already know your way around the ship.</p>${q('mal')}</div>${tb('mal')}
   ${MAL.map(([k,name,desc])=>`<div class="h modrow"><button class="mt" data-act="mod" data-k="${k}" aria-pressed="${!!cfg.m[k]}"><b>${name}</b><br><span class="dim">${desc}</span></button>${q('m_'+k)}</div>${tb('m_'+k)}`).join('')}</details>`;})()}
+  </details>
   <p class="small dim" style="margin:14px 0 0">Just for looks. This changes nothing about the game, and it has no best score of its own.</p>
   <div class="h modrow"><button class="mt" data-act="look" aria-pressed="${!!look}"><b>Felt and enamel pins</b><br><span class="dim">A felt scene, with the crew and the cat as enamel pins.</span></button>${q('look')}</div>${tb('look')}</div>
   <div class="panel"><label for="seed" class="small dim" style="margin-top:0">Voyage code (blank for a new one)</label><input id="seed" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="random">
@@ -603,7 +605,7 @@ function endDay(){
   hist.push(e);
   sel=Object.assign(fresh(),{half:sel.half});note='';store.set();view='report';render(true);
 }
-app.addEventListener('toggle',e=>{if(e.target.id==='mal')malOpen=e.target.open;},true);
+app.addEventListener('toggle',e=>{if(e.target.id==='mal')malOpen=e.target.open;if(e.target.id==='mods')modsOpen=e.target.open;},true);
 app.addEventListener('input',e=>{if(e.target.id==='note')note=e.target.value;if(e.target.id==='seed')e.target.setCustomValidity('');});
 app.addEventListener('change',e=>{const id=e.target.dataset.g;if(id!==undefined){gu(id)[+e.target.dataset.k]=e.target.value;err='';store.set();}});
 
