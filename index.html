@@ -333,8 +333,8 @@ function historyOf(c){
 }
 function notesView(call){
   const aboard=g.crew;
-  return `<h2>${call?(g.end==='mutiny'?'The crew takes the ship':g.end==='drift'?'Adrift':'Before they disembark'):'Crew notes'}</h2>
-  <p class="small dim">${call?(g.end==='mutiny'?'Most of the crew has stopped trusting you. Before they put you off at the station, say what you think drove each of them.':g.end==='drift'?'Nobody is left on their feet. Before anyone answers the rescue beacon, say what you think drove each of them.':'Say what you think drove each of them.'):'Reads can change any time.'} Two people can share a drive, though it’s unusual.</p>
+  return `<h2>${call?(g.end==='mutiny'?'The crew takes the ship':g.end==='drift'?'Adrift':g.end==='starve'?'Out of food':'Before they disembark'):'Crew notes'}</h2>
+  <p class="small dim">${call?(g.end==='mutiny'?'Most of the crew has stopped trusting you. Before they put you off at the station, say what you think drove each of them.':g.end==='drift'?'Nobody is left on their feet. Before anyone answers the rescue beacon, say what you think drove each of them.':g.end==='starve'?'The shelves are bare and you are still short of port. Say what you think drove each of them.':'Say what you think drove each of them.'):'Reads can change any time.'} Two people can share a drive, though it’s unusual.</p>
   ${tut()?tutNotes(call):''}
   <div class="h"><span class="small dim">Your reads are saved to the logbook daily.</span>${q('notes')}</div>${tb('notes')}
   ${aboard.map(c=>`<div class="panel"><div class="who" style="margin-top:0">${portrait(c)}<div><b>${esc(c.name)}</b> <span class="dim">${c.role.name}</span>
@@ -344,7 +344,7 @@ function notesView(call){
   ${g.gone.length?`<div class="panel"><h3>Gone ashore</h3><ul class="small">${g.gone.map(c=>`<li>${esc(c.name)}: ${dn(c.drive,c)}${c.secret?' / '+C.DRIVES[c.secret].name:''} <span class="${(c.guess||[])[0]===c.drive?'teal':'coral'}">(you said ${c.guess&&c.guess[0]?C.DRIVES[c.guess[0]].name:'nothing'})</span></li>`).join('')}</ul></div>`:''}
   ${suspectPanel()}
   ${err?`<p class="coral" role="alert">${esc(err)}</p>`:''}
-  <button class="go" data-act="${call?'reveal':'back'}">${call?'Reveal the truth':'Back'}</button>${call?'':''}`;
+  <button class="go" data-act="${call?'reveal':'back'}">${call?(g.end==='starve'?'See your result':'Reveal the truth'):'Back'}</button>${call?'':''}`;
 }
 
 const malOn=()=>MAL.map(x=>x[0]).filter(k=>g.cfg.m[k]);
@@ -431,6 +431,9 @@ function malReveal(){const ks=malOn();if(!ks.length)return '';
     return `<p style="margin-bottom:4px">Looking back, the ${MALNAME[k]} was <b class="amber">${who.map(c=>esc(c.name)).join(', and after them ')||'nobody'}</b>. <span class="${hit?'teal':named?'dim':'coral'}">${named?'You never settled on anyone.':hit?'You had suspected as much.':'You had your doubts about '+esc(nm(+sus))+' instead.'}</span></p>
     ${list.length?`<ul class="small">${list.map(r=>`<li><span class="dim">Day ${r.day}:</span> ${r.t}</li>`).join('')}</ul>`:`<p class="small dim">They never found an opening.</p>`}`;}).join('')}</div>`;}
 function revealView(){
+  if(g.end==='starve'){const sc=score();return `<h2>Out of food</h2><canvas id="scene" width="180" height="84" aria-hidden="true"></canvas>
+  <p>The shelves ran bare on day ${g.day}, short of ${esc(g.planet)}. The voyage is lost.</p><p class="px amber" style="font-size:20px">You got ${sc.ok}/${sc.tot} drives correct</p>
+  <button class="go" data-act="new">New crew</button><nav><button data-act="replay">Replay ${esc(code())}</button></nav><nav><button data-act="home">Settings</button></nav>`;}
   const sc=score(),endless=g.cfg.mode==='endless',best=store.best()[S.cfgCode(g.cfg)];
   const up=g.crew.filter(c=>c.str>0).length,frac=sc.ok/Math.max(1,sc.tot);
   const verdict=frac>=.99?'You knew exactly who you sailed with.':frac>=.7?'You read most of the room.':frac>=.45?'Some of them made sense to you.':frac>0?'Most of them stayed strangers to you.':'They all stayed strangers to you.';

@@ -479,7 +479,7 @@ function playDay(g,inp){
   rep.dutyStores=g.stores-s0;
 
   // 5. Rations
-  s0=g.stores;const need=inp.half?Math.ceil(n/2):n;
+  s0=g.stores;const need=inp.half?Math.ceil(n/2):n,bare=g.stores<need;
   // A good cook makes the food go further, and fresh bread from last night more so.
   const cook=g.crew.find(c=>c.role.id==='cook'),bread=g.bread===d;let rec=.3,loss=.3;
   if(cook){if(cook.str<=0){rec-=.08;loss+=.05;}else if(cook.trust>=4&&cook.str>=2)rec+=.03;}
@@ -703,7 +703,7 @@ function playDay(g,inp){
   rep.end=g.stores;rep.delta={};g.crew.forEach(c=>rep.delta[c.id]=c.str-before[c.id]);
   g.lastWatch=W;g.reports.push(rep);g.cur=null;
   if(clockHit){g.over=true;g.end='mutiny';}
-  else if(g.cfg.mode==='voyage'){if(d>=daysFor(g.cfg)){g.over=true;g.end='arrive';}}
+  else if(g.cfg.mode==='voyage'){if(d>=daysFor(g.cfg)){g.over=true;g.end='arrive';}else if(bare){g.over=true;g.end='starve';}}
   else if(g.crew.every(c=>c.str<=0)){g.over=true;g.end='drift';}
   else if(d%PORT_EVERY===0)g.portDue=true;
   if(!g.over)g.day++;
