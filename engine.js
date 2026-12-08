@@ -184,14 +184,15 @@ function today(g){
 function fillT(g,t,cur){const n=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'';};return t.replace(/\{s\}/g,n(cur.s)).replace(/\{o\}/g,n(cur.o));}
 
 // ---------- the options people choose between ----------
-function pubActs(g,q,cur){
+function pubActs(g,q,cur,ci){
   const D=new Set(drivesFor(g.cfg.level)),out=[],ev=cur.ev;
   const others0=g.crew.filter(o=>o.id!==q.id),sh0=1/Math.max(1,others0.length);
-  ev.r.forEach(([t,f,to,fl],j)=>{
+  ev.r.forEach(([t,f,to,fl,only],j)=>{
+    if(only&&!only.includes(ci)||fl==='n'&&(q.id===cur.s||q.id===cur.o))return; // gated to certain choices, or not for the people involved
     if(to==='x'){ // aimed at any one of the others: one act per person, so the text names them
       const ff={};let keep=false;
       for(const k in f){if(k==='help'||k==='hurt'){ff[k]=f[k];keep=true;}else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}}
-      if(keep)others0.forEach(o=>out.push({k:'r'+j,f:ff,to:o.id,sh:sh0,t:t.replace(/\{x\}/g,o.name),v:fl==='v',w:fl==='w'}));
+      if(keep)others0.forEach(o=>out.push({k:'r'+j,f:ff,to:o.id,sh:sh0,t:t.replace(/\{x\}/g,o.name),v:fl==='v',w:fl==='w',o:fl==='o'}));
       return;}
     const tid=to==='s'?cur.s:to==='o'?cur.o:undefined;
     if(tid!==undefined&&(tid<0||tid===q.id))return;
@@ -202,7 +203,7 @@ function pubActs(g,q,cur){
       else if(D.has(k)){ff[k]=f[k];if(f[k]>=1)keep=true;}
     }
     if(!keep)return;
-    out.push({k:'r'+j,f:ff,to:tid,t:fillT(g,t,cur),v:fl==='v',w:fl==='w'});
+    out.push({k:'r'+j,f:ff,to:tid,t:fillT(g,t,cur),v:fl==='v',w:fl==='w',o:fl==='o'});
   });
   const cov=new Set();out.forEach(a=>{for(const k in a.f)if(a.f[k]>=1.3)cov.add(k);});
   const vi=(cur.day+q.id)%3;
@@ -360,7 +361,7 @@ function playDay(g,inp){
   rep.sDay=g.crew.map(c=>[c.id,c.str]);
   const resp={};
   act.forEach(q=>{
-    const acts=pubActs(g,q,cur),weak=weakOf(g,q.id),h=hOf(q),kk=stk*(lead0&&lead0.id===q.id?.5:1),mk=kk>=1?true:kk;
+    const acts=pubActs(g,q,cur,ci),weak=weakOf(g,q.id),h=hOf(q),kk=stk*(lead0&&lead0.id===q.id?.5:1),mk=kk>=1?true:kk;
     const gp=genP(q,acts,mk,'pub',weak,pubBeta),i=sample(R('pub'+q.id),gp.p),a=acts[i];
     const o={who:q.id,day:d,kind:'pub',acts,i,str:q.str,masked:mk,weak,text:a.t,title:ev.title,tm:gp.cx.tm,x:gp.cx.x,reg:regSnap(q)};if(M.stakes)o.beta=pubBeta;
     const rq=R('quip'+q.id),quip=rq()<.18?pick(rq,C.VOICES[q.voice]):'';
@@ -415,9 +416,10 @@ function playDay(g,inp){
   if(fx.accuse&&s&&o){const guilty=o.night.slice(-7).some(e=>e.k==='skim'||e.k==='steal');
     if(fx.accuse==='search'){if(guilty){rep.outcome+=' You find ration wrappers under '+o.name+"'s mattress.";evS+=1;}else rep.outcome+=' You find nothing, and '+o.name+" doesn't speak to you for the rest of the day.";}
     else if(fx.accuse==='ask'){rep.outcome+=(guilty&&R('acc')()<.4)?' '+o.name+' admits it.':' '+o.name+' denies it.';}}
-  if(fx.wager){const r=R('wager'),ws=act.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(act.length?pick(r,act):null);
-    const rest=win?act.filter(c=>c.id!==win.id):[];
-    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='The game runs late. '+win.name+" wins, and "+lose.name+" is out tomorrow's ration.";}}
+  if(fx.wager){const r=R('wager'),pl=act.filter(c=>!(resp[c.id]&&resp[c.id].o)),ws=pl.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(pl.length?pick(r,pl):null);
+    const rest=win?pl.filter(c=>c.id!==win.id):[];
+    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='The game runs late. '+win.name+" wins, and "+lose.name+" is out tomorrow's ration.";}
+    else rep.outcome='Hardly anyone wants to play, and the game fizzles out.';}
   // Being singled out by the captain makes some people jealous.
   const tg0=ch[3]||[],envy=x=>act.forEach(q=>{if(q===x)return;const w=trueW(hOf(q),q.str);addReg(q,x,-.5*(w.fair||0)-.4*(w.glory||0)+(regOf(q,x)>=2?.2:0));});
   if(s&&(tg0.includes('favorS')||tg0.includes('grantS')||tg0.includes('creditS')))envy(s);
