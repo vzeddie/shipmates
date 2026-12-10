@@ -38,6 +38,8 @@ details summary{cursor:pointer;padding:6px 0;color:var(--teal)}a{color:var(--tea
 select,input,textarea{width:100%}textarea{min-height:64px;resize:vertical;font-size:15px}
 label{display:block;margin-top:8px}
 nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}nav button{text-align:center}
+/* The day's own button stands alone; the pages you can open sit under it in one quiet row, unlike the choices above. */
+nav.quiet{grid-template-columns:repeat(4,1fr);gap:4px}nav.quiet button{background:none;box-shadow:none;border-color:transparent;color:var(--dim);font-size:14px;padding:12px 2px;text-decoration:underline;text-underline-offset:3px}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1;text-align:center;padding:8px 2px;font-size:14px;line-height:1.25;min-width:0}
 .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .q{flex:none;width:30px;height:30px;padding:0;border-radius:50%;text-align:center;font:700 15px/1 'Atkinson Hyperlegible',sans-serif;color:var(--teal);display:inline-flex;align-items:center;justify-content:center}
@@ -64,6 +66,7 @@ html[data-look=felt] button[aria-pressed=true]{border-color:#fff0b3;background:l
 html[data-look=felt] .q{border-radius:50%}
 html[data-look=felt] .go{background:linear-gradient(#ffd875,#eaa93a);border-color:#fff0b3;color:#2a1a05}
 html[data-look=felt] .go:disabled{background:linear-gradient(var(--btn),#4f3c65);border-color:var(--pin);color:var(--dim)}
+html[data-look=felt] nav.quiet button{background:none;box-shadow:none;border-color:transparent}
 html[data-look=felt] .go.alt{background:linear-gradient(var(--btn),#4f3c65);border-color:var(--pin);color:var(--ink)}
 html[data-look=felt] select,html[data-look=felt] input,html[data-look=felt] textarea{background:#3b2d4c;border:2px solid #8a76a4;border-radius:12px}
 html[data-look=felt] #scene{border:3px solid var(--pin);border-radius:14px;box-shadow:0 3px 0 var(--rim)}
@@ -178,7 +181,7 @@ function header(){
   ${g.cfg.m.clock?`<p class="small ${g.clock?'coral':'dim'}" style="margin:6px 0 0">${g.clock?'There is unrest aboard, and unless it eases the crew will take the ship in '+(S.P.clockMax-g.clock)+' day'+(S.P.clockMax-g.clock===1?'':'s')+'.':'The crew is calm.'}</p>`:''}`;
 }
 const logLabel=()=>g.cfg.m.blind&&!revealed?'My notes':'Logbook';
-const navBar=(extra)=>`<nav><button data-act="notes">Crew notes</button><button data-act="drives">Drives</button><button data-act="log">${logLabel()}</button>${extra||'<button data-act="home">Menu</button>'}</nav>`;
+const navBar=(extra)=>`<nav class="quiet"><button data-act="notes">Crew notes</button><button data-act="drives">Drives</button><button data-act="log">${logLabel()}</button>${extra||'<button data-act="home">Menu</button>'}</nav>`;
 
 function cost(ch,cur,sn){
   const f=ch[1],a=[],sc=v=>S.scaleS(g,v);
