@@ -56,6 +56,12 @@ The first time you open the game it starts a scripted 10-day voyage (Level 1, fo
     - *Saboteur:* on some nights they get into your things instead of doing what they normally would. They might change one of your reads, wipe a day of your captain's log, or rewrite an old night in the logbook so that it looks like someone else did it. If you happen to be watching them that night you catch them and nothing changes, and a read that has changed without your remembering it shows up in the logbook as a clue. Neither persona cares whether you watched them the night before, whatever the crew notes say
     - *Pirate:* on some nights they signal a raiding dreadnought, and each signal that goes unseen brings it closer. After three to five it comes alongside and takes part of the stores. If you catch them signalling, the count starts over, so it pays to rotate who you watch. On other nights they may act shifty, loitering at the comms panel or keeping an eye on the navigator, but other crewmates do the same things now and then for their own reasons, so it is never proof
 
+## Daily events
+
+The daily pool includes routine shipboard decisions, welcome breaks, and setbacks. The event draw is seeded. Each eligible event has a relative weight, so an event weighted 0.5 is half as likely as one weighted 1 on the same draw. The game avoids events seen in the last five days when alternatives are available. Crew grievances can interrupt the draw, and the tutorial follows its own fixed schedule.
+
+Older saves keep their original event schedule so their recorded choices still replay correctly. Starting a new voyage with an older code keeps the same crew and drives and uses the expanded event pool.
+
 ## The crew among themselves
 
 Everyone aboard has a hidden opinion of everyone else and a hidden level of trust in you, and both change what they do.

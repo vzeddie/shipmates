@@ -127,14 +127,14 @@ const REACT = {
 };
 const STATIONS = ['Tallow Station','Ferrin Dock','Low Harbor','Ninefold Ring','Cassock Yard','Brine Point','Wexley Spindle','The Lantern','Orrin Exchange','Saltmarsh Ring','Quill Anchorage','Duna Crossing'];
 
-// Event: id, title, text, subjects (0/1/2), choices [label, fx, outcome, tags], responses [text, features, to ('s'|'o'), flag]
+// Event: id, title, text, subjects (0/1/2), choices [label, fx, outcome, tags], responses [text, features, target ('s'|'o'|'x'), flag, allowed choice indices]
 const E = (id,title,text,subj,ch,r) => ({id,title,text,subj,ch,r});
 const EVENTS = [
 E('leak',"The water recycler is leaking","The water recycler has sprung a leak and it's dripping onto the deck plates.",1,[
   ['Replace the seals',{s:-3},"The new seals hold, though they cost you some stores.",['spend','safe']],
   ['Everyone mops by hand',{all:-1},"The stores are untouched, but everyone's back and arms ache by evening.",['harsh','share']],
   ['Leave it overnight',{risk:[.5,-6,"By morning it's a good deal worse.","It seems to hold, to everyone's surprise."]},"You decide to leave it and see what happens.",['gamble']]],[
-  ['strips the pump down to the last washer.',{mission:1.4,curious:1.2}],
+  ['traces the drip back to the pump housing.',{mission:1.4,curious:1.2}],
   ['chalks a mopping rota on the bulkhead.',{fair:1.8,mission:.5},null,null,[1]],
   ['is in the bunk room when you go looking for help.',{self:1.6,hide:.8}],
   ["promises it'll be fixed by dinner, before looking at it.",{glory:1.6,approval:.8}],
@@ -180,7 +180,7 @@ E('storm','Charged dust front',"A wall of charged dust is sitting right across y
   ['straps {s} in before strapping in.',{help:1.1},'s'],
   ['asks that the hard seats be swapped halfway.',{fair:1.6,self:.4}],
   ['is already in the padded seat.',{self:1.8}],
-  ['asks for the log to record who was flying.',{glory:1.4,fair:.5,approval:.3}],
+  ['asks whose name is going next to the route decision in the log.',{glory:1.4,fair:.5,approval:.3}],
   ['watches the static crawl across the hull, wide-eyed.',{curious:1.7}],
   ['talks quietly to {x}.',{harmony:1.2,help:1},'x']]),
 E('birthday','A birthday',"It's {s}'s birthday, and somebody remembered there are tinned peaches at the back of the pantry.",1,[
@@ -188,7 +188,7 @@ E('birthday','A birthday',"It's {s}'s birthday, and somebody remembered there ar
   ['Save them',{},"You promise everyone a proper celebration once you've arrived.",['safe']],
   ["The tin is {s}'s",{s:-2,sub:2},"{s} eats it slowly, smiling the whole time.",['favorS']]],[
   ['cuts the peaches with real care over the sizes.',{fair:1.6,harmony:.4},null,null,[0]],
-  ['gets to the tin first.',{self:1.7,profit:.3},null,null,[0,2]],
+  ['keeps an eye on where the tin ends up.',{self:1.7,profit:.3},null,null,[0,2]],
   ['gives a toast that wanders into their own past.',{glory:1.6},null,null,[0]],
   ['gives {s} a little figure twisted from scrap wire.',{help:1.1,harmony:.6},'s'],
   ['forgets to say anything to {s}.',{hurt:.9,self:.4},'s'],
@@ -227,7 +227,7 @@ E('shift','Double shift needed',"Somebody needs to watch the drive coil all nigh
   ['Assign {s}',{sub:-2,s:2},"{s} nods and heads off to the engine room.",['burdenS']],
   ['Split it between everyone',{all:-1,s:1},"Nobody gets enough sleep.",['share','harsh']]],[
   ['reads the coil manual cover to cover.',{mission:1,curious:1.1}],
-  ['takes the worst hours off {s}.',{help:1.2},'s'],
+  ['offers to take the worst hours off {s}.',{help:1.2},'s'],
   ["won't agree until the hours come out even.",{fair:1.6}],
   ["explains why they're the wrong person for it.",{self:1.7}],
   ['volunteers where you can hear it.',{glory:1,approval:1.1}],
@@ -237,7 +237,7 @@ E('trade','A passing trader',"A trader is offering food in exchange for spare pa
   ['Decline',{},"You keep the parts, and the trader moves on.",['safe']],
   ['Trade for medicine for {s}',{s:2,sub:2,all:-1},"{s} looks much better within the hour.",['trade','favorS']]],[
   ["checks which parts the ship can't do without.",{mission:1.5,fair:.3}],
-  ['asks the trader about medicine for {s}.',{help:1.1},'s'],
+  ['asks whether the medicine would help {s}.',{help:1.1},'s'],
   ['writes both sides of the deal down.',{fair:1.3,profit:.7},null,null,[0,2]],
   ['asks about buying something for themselves.',{self:1.3,profit:.9}],
   ['has a quiet word with the trader by the airlock.',{profit:1.5,hide:.9}],
@@ -276,7 +276,7 @@ E('frost','Frozen intake',"Ice has built up and is starting to choke the air int
   ['Send {s} to chip it',{sub:-2},"{s} comes back inside shivering, with blue lips.",['burdenS']],
   ['Burn fuel to thaw it',{s:-4},"It costs fuel, but nobody gets hurt.",['spend']]],[
   ['watches the air pressure without blinking.',{mission:1.4,care:.4}],
-  ["goes out in {s}'s place.",{help:1.4,glory:.3},'s',null,[0]],
+  ["helps {s} check their gloves before they go out.",{help:1.4,glory:.3},'s',null,[0]],
   ['suggests drawing straws.',{fair:1.6}],
   ['mentions an old shoulder injury.',{self:1.7}],
   ["describes how they'd have done it.",{glory:1.5}],
@@ -316,7 +316,7 @@ E('letters','Mail window',"You could send one short burst of messages home, if y
   ["Only {s}'s, it's urgent",{sub:1},'{s} thanks you quietly.',['favorS']],
   ['Skip it',{},"The window closes without anyone sending a thing.",['harsh']]],[
   ['checks what the power budget can stand.',{mission:1.5}],
-  ['gives their word allowance to {s}.',{help:1.2},'s',null,[0,1]],
+  ['asks you to make sure {s}’s letter gets through.',{help:1.2},'s',null,[0,1]],
   ['counts out the characters per person.',{fair:1.6},null,null,[0]],
   ['writes the longest letter.',{self:1.3,glory:.6},null,null,[0]],
   ['reads theirs aloud.',{glory:1.6,harmony:.3},null,null,[0]],
@@ -326,9 +326,9 @@ E('rats','Chewed wrappers',"Something has been chewing through the dry goods.",1
   ['Repack everything tonight',{all:-1},"It's tedious work, but it does the job.",['harsh']],
   ['Write off the damaged crate',{s:-4},"You write it off and shove the crate out of the airlock.",['spend']]],[
   ['seals the bulkhead first.',{mission:1.5}],
-  ["repacks {s}'s crates as well.",{help:1.1},'s'],
+  ["offers to help {s} check their crates for damage.",{help:1.1},'s'],
   ['logs each ruined packet.',{fair:1.3,profit:.6}],
-  ['repacks their own favourites first.',{self:1.6}],
+  ['checks whether the wrappers on their favourites are intact.',{self:1.6}],
   ['builds an elaborate trap.',{curious:1.1,glory:.9}],
   ['offers to repack the hold alone.',{hide:1.6,approval:.4}]]),
 E('credit','A name for the record',"The company sends its thanks to “whoever fixed the pump”. It was mostly {s}.",1,[
@@ -341,7 +341,7 @@ E('credit','A name for the record',"The company sends its thanks to “whoever f
   ['is already back at work.',{mission:1.4,self:.4,hide:.3}],
   ['mentions that {s} only did half of it.',{hurt:1,glory:.6},'s'],
   ["asks whether there's a bonus in it.",{profit:1.5,self:.4}],
-  ['congratulates {s} in front of everyone.',{help:.8,harmony:.8},'s']]),
+  ['thanks {s} for doing the work.',{help:.8,harmony:.8},'s']]),
 E('medicine','One dose',"{s} and {o} are both ill, and there's only enough medicine for one of them.",2,[
   ['Medicine for {s}',{sub:2,obj:-1},"{s} recovers, but {o} gets worse.",['favorS','burdenO']],
   ['Medicine for {o}',{obj:2,sub:-1},"{o} recovers, but {s} gets worse.",['favorO','burdenS']],
@@ -365,7 +365,7 @@ E('brawl','Fists in the galley','{s} and {o} came to blows over a ration tin.',2
   ['saw it all, and says nothing.',{hide:1.3,harmony:.7,self:.4},null,'n'],
   ['makes them shake hands.',{harmony:1.6},null,'n'],
   ['tells you exactly what happened, unasked.',{approval:1.5,fair:.5}],
-  ['eats the ration tin during the confusion.',{self:1.6,profit:.3}]]),
+  ['asks whether the ration tin is still up for grabs.',{self:1.6,profit:.3}]]),
 E('anomaly','Something on the scanner',"Something on the scanner doesn't match anything in the catalogue, and going to look would cost you two days.",0,[
   ['Go and look',{s:-6,risk:[.5,9,"It's a derelict ship, and its hold is still stocked.","It turns out to be nothing but ice and rock."]},"You change course to take a look.",['detour','gamble','know']],
   ['Log it and move on',{},"You log the coordinates for someone else to check out.",['safe']]],[
@@ -382,9 +382,9 @@ E('notebook','A lost notebook',"A notebook has turned up in the galley, with no 
   ['has read two pages before anyone stops them.',{curious:1.6,glory:.3}],
   ['slips it into a pocket.',{hide:1.6,profit:.4,curious:.4}],
   ['says nobody touches it till the owner speaks up.',{fair:1.1,harmony:.9}],
-  ['brings it straight to you.',{approval:1.6,mission:.3}],
+  ['points out the notebook to you.',{approval:1.6,mission:.3}],
   ['shakes it to see if anything falls out.',{profit:1.3,curious:.6}],
-  ['leaves it where it is and gets back to work.',{mission:1.3,self:.4}],
+  ['loses interest in the notebook and gets back to work.',{mission:1.3,self:.4}],
   ['reads a line aloud, for the laugh.',{glory:1.3,harmony:.4},null,null,[0]]]),
 E('portion','One portion over',"The count came out one portion over, so somebody gets an extra meal.",1,[
   ['Give it to {s}',{sub:1},"{s} eats it gratefully.",['favorS']],
@@ -408,8 +408,8 @@ E('relay','The burned relay',"A relay has burned out, and the log says {s} was t
 E('drill','Lifeboat drill',"The lifeboat has room for every person, but not for every bag.",1,[
   ['Bags stay behind',{},"There's a lot of grumbling, but the drill goes quickly.",['order','share']],
   ['Everyone keeps one bag',{s:-2},"It's slower, and something still has to be left behind to make room.",['spend','warm']]],[
-  ['is first into the boat, bag and all.',{self:1.7}],
-  ['packs a bag for {s}.',{help:1.1},'s'],
+  ['is first in line at the lifeboat hatch.',{self:1.7}],
+  ['offers to keep an eye on {s} during the drill.',{help:1.1},'s'],
   ['insists on being last into the boat.',{glory:1.3,mission:.6,care:.3}],
   ['argues about the bag rule longer than anyone.',{hide:1.4,profit:.7,self:.4}],
   ['times the drill and asks to run it again.',{mission:1.6,approval:.3}],
@@ -558,6 +558,159 @@ E('kit',"Something's gone missing","{s}'s good knife has gone from their bunk, a
   ['says it will turn up, and gets back to work.',{mission:1.4,harmony:.3}],
   ['wants to know exactly when it was last seen.',{curious:1.4,fair:.4}]])
 );
+// Keep the original order for saves that reconstruct their voyage using the old shuffle.
+const LEGACY_EVENT_COUNT = EVENTS.length;
+
+// Each weight is relative to an ordinary event (1). The choice reactions below use
+// the same gates as the original events, with the choice index first for readability.
+const on = (choice,t,f,to=null,flag=null) => [t,f,to,flag,[choice]];
+const weighted = (weight,...event) => ({...E(...event),weight});
+EVENTS.push(
+// Ordinary days
+weighted(1.25,'clock','Two ship times','The galley clock and the bridge clock disagree. Neither crew shift wants to be the one that changes.',0,[
+  ['Set both to bridge time',{},"You reset the galley clock and keep the current watch bill.",['order']],
+  ['Change over at the next watch',{},"You pick a changeover time and post it by both clocks.",['share']]],[
+  on(0,'checks the galley clock against the bridge twice.',{mission:1.6}),
+  on(0,'points out which shift has just lost ten minutes of breakfast.',{fair:1.6}),
+  on(1,'adds a note for anyone who sleeps through the changeover.',{care:1.4,approval:.5}),
+  on(1,'suggests calling the extra ten minutes a holiday.',{harmony:1.6})]),
+weighted(1.15,'window','A clear window','For once the observation glass is clear enough to see the dust lanes against the stars.',0,[
+  ['Turn down the galley lights',{},"You dim the lights for one watch. The dust lanes come into view.",['know']],
+  ['Keep the lights up',{},"The galley stays bright enough to finish the inventory.",['safe']]],[
+  on(0,'traces a dust lane on the glass with a fingertip.',{curious:1.7}),
+  on(0,'makes sure the shortest people get to stand at the front.',{fair:1.3,care:.7}),
+  on(1,'uses the good light to check the dates on the bottom shelf.',{mission:1.7}),
+  on(1,'draws the dust lanes from memory on the back of the tally sheet.',{harmony:1.3,curious:.9})]),
+weighted(1.2,'labels','Faded labels','The same three drawers keep swallowing the same three tools. The labels have rubbed off.',0,[
+  ['Label them by tool',{},"You mark the drawers with the names from the inventory.",['order']],
+  ['Label them by job',{},"You sort the drawers into kits for the jobs the crew does most often.",['share']]],[
+  on(0,'copies the spelling from the manual, right down to the hyphen.',{mission:1.6}),
+  on(0,'writes the labels large enough to read from across the bay.',{care:1.3,approval:.7}),
+  on(1,'checks that the two most-used kits each have a wrench.',{fair:1.6}),
+  on(1,'tries to get a kit named after themselves.',{glory:1.7})]),
+weighted(1.05,'song','Same tune, different words','Two watches know the same old work song with different words. The galley has heard both versions all week.',0,[
+  ['Put both versions in the shipbook',{},"You give each watch a page in the shipbook.",['share']],
+  ['Leave the words to each watch',{},"You leave the book as it is and let each watch sing its own version.",['lenient']]],[
+  on(0,'checks that neither version gets the smaller page.',{fair:1.6}),
+  on(0,'signs the bottom of their version in oversized letters.',{glory:1.6}),
+  on(1,'tries a verse from the other watch to see how it fits.',{curious:1.6}),
+  on(1,'makes up a chorus both watches can sing.',{harmony:1.6})]),
+weighted(.95,'bench','The spare bench','A clear corner of the hold has room for one bench. Both the repair crew and the off-watch crew want it.',0,[
+  ['Make it a repair station',{},"You bolt the bench down and set a tool tray beside it.",['order']],
+  ['Make it a seat for the off-watch',{},"You move it against the wall so someone can sit without blocking the aisle.",['warm']]],[
+  on(0,'tests whether the bench stays put under a stubborn bolt.',{mission:1.6}),
+  on(0,'marks a spot for the tools everybody borrows.',{fair:1.5,mission:.4}),
+  on(1,'claims the end farthest from the draught.',{self:1.7}),
+  on(1,'fetches a folded blanket for the hard seat.',{harmony:1.3,care:.7})]),
+weighted(.9,'snapshot','For the noticeboard','A working camera turns up in a drawer. The noticeboard has room for one print.',0,[
+  ['Take a crew photograph',{},"You take a group photograph by the galley hatch and pin it up.",['warm']],
+  ['Photograph the ship’s wake',{},"You take a picture through the stern glass and pin it up.",['know']],
+  ['Leave the space blank',{},"You put the camera away. The pin stays where it was.",['quiet']]],[
+  on(0,'makes sure nobody is hidden in the back row.',{fair:1.6}),
+  on(0,'stands where the light catches their good side.',{glory:1.7}),
+  on(1,'asks why the wake spreads wider on one side.',{curious:1.7}),
+  on(1,'adds the date and heading to the photograph.',{mission:1.5,approval:.4}),
+  on(2,'looks relieved to be spared a pose.',{self:1.4,hide:.8}),
+  on(2,'straightens the old notices around the empty space.',{approval:1.5,mission:.4})]),
+
+// Welcome breaks
+weighted(.85,'sprouts','First crop','A forgotten tray in the grow bay has come in thick with pea shoots.',0,[
+  ['Serve them fresh',{all:1},"The galley dishes out a bowl of greens with supper.",['warm','share']],
+  ['Dry them for later',{s:3},"The galley dries the shoots and adds three bundles to stores.",['safe']]],[
+  on(0,'measures out a bowl for the late watch before taking any.',{fair:1.6,care:.5}),
+  on(0,'takes the fullest bowl while the ladle is still in the pot.',{self:1.7}),
+  on(1,'labels the bundles with their drying date.',{mission:1.6}),
+  on(1,'asks how much of the original weight is left.',{curious:1.4,profit:.7})]),
+weighted(.75,'voucher','A credit from port','A station admits it billed you twice for docking. You can take the difference in food or supplies for the bunks.',0,[
+  ['Take food for the hold',{s:5},"The station sends over a crate of dry staples.",['safe','trade']],
+  ['Take new bedding',{all:1},"Clean blankets go to every bunk.",['warm','share']]],[
+  on(0,'weighs the crate against the amount on the credit slip.',{fair:1.5,profit:.7}),
+  on(0,'makes space for the crate on the driest shelf.',{mission:1.5}),
+  on(1,'checks that the night watch got the same blankets.',{fair:1.6}),
+  on(1,'picks through the stack for the softest one.',{self:1.7})]),
+weighted(.9,'quietdrive','Running smooth','The drive is running so smoothly that the next scheduled maintenance check can wait a watch.',0,[
+  ['Give the crew the watch off',{all:1},"The crew gets a full watch to rest before the next check.",['warm']],
+  ['Check it early anyway',{s:2},"The early inspection catches a slow coolant leak before any more is lost.",['safe']]],[
+  on(0,'finds the quietest bunk before anyone else.',{self:1.6}),
+  on(0,'leaves a note asking the early risers to keep the galley door shut.',{care:1.3,harmony:.7}),
+  on(1,'marks the coolant level so the next watch can verify it.',{mission:1.7}),
+  on(1,'asks to see the worn gasket under a lens.',{curious:1.7})]),
+weighted(.6,'gardengift','A gift in transit','A freighter has fresh fruit to spare and offers a basket as you pass alongside.',0,[
+  ['Accept it for the galley',{all:1},"The fruit goes straight into bowls for the next meal.",['warm','share']],
+  ['Send a spare filter in return',{s:-1,all:1},"You send a filter across, and the crew shares the fruit at supper.",['trade','honest']],
+  ['Decline and keep moving',{},"You thank the freighter. The basket stays aboard their ship.",['safe']]],[
+  on(0,'claims the bruised fruit so someone else gets a good piece.',{care:1.5,fair:.6}),
+  on(0,'leans over the bowls to find the ripest one.',{self:1.6}),
+  on(1,'checks the filter’s part number before packing it.',{mission:1.5,approval:.5}),
+  on(1,'asks the freighter to tell the exchange as a two-way favour.',{glory:1.5,profit:.5}),
+  on(2,'waves until the freighter is out of sight.',{harmony:1.6}),
+  on(2,'notes the fruit on the list of things to buy at port.',{profit:1.4,mission:.5})]),
+weighted(.75,'relaythanks','Thanks from the relay','A relay station has been using the public charts your ship helped correct. Its operator offers you a small allotment of supplies or a public acknowledgment.',0,[
+  ['Take the supplies',{s:4},"A supply drone leaves a parcel at the lock.",['trade']],
+  ['Put the whole crew on the acknowledgment',{},"The operator broadcasts the thanks with the crew roster attached.",['share','warm']]],[
+  on(0,'checks every seal before signing for the parcel.',{mission:1.5,hide:.5}),
+  on(0,'asks how much the drone delivery would have cost.',{profit:1.6}),
+  on(1,'checks every name against the current roster.',{fair:1.6}),
+  on(1,'records the broadcast to play it for the late watch.',{harmony:1.5,glory:.6})]),
+weighted(.7,'freshwater','Water to spare','The condenser produces a rare surplus of clean water. There is only room to keep it if you empty the utility tank first.',0,[
+  ['Run hot showers',{all:1},"Everybody gets time under hot water before the tank runs dry.",['warm','share']],
+  ['Fill the utility tank',{s:3},"You save the clean water for work that would otherwise use bottled stores.",['safe']]],[
+  on(0,'times their shower so the last person gets hot water too.',{fair:1.6,care:.5}),
+  on(0,'claims the first shower before the queue forms.',{self:1.7}),
+  on(1,'marks the new water level on the side of the tank.',{mission:1.6}),
+  on(1,'asks how much bottled water the refill will save.',{profit:1.5,curious:.6})]),
+
+// Bad days
+weighted(.9,'freezer','A warming freezer','The freezer door won’t seal. The thermometer has been edging up since breakfast.',0,[
+  ['Fit the spare gasket',{s:-3},"The new gasket holds and the freezer cools back down.",['spend','safe']],
+  ['Move the food into the cold locker',{all:-1},"The crew hauls everything across before it thaws.",['harsh','share']],
+  ['Write off the freezer stock',{s:-5},"You discard the thawed stock and mark the freezer out of service.",['safe']]],[
+  on(0,'runs a slip of paper around the new gasket to check the seal.',{mission:1.7}),
+  on(0,'asks what the old gasket was made of.',{curious:1.6}),
+  on(1,'keeps the crates moving in order of what thaws first.',{mission:1.6}),
+  on(1,'takes the empty crate back rather than another full one.',{self:1.7}),
+  on(2,'records the discarded stock down to the last packet.',{fair:1.5,profit:.6}),
+  on(2,'asks if the broken freezer can be sold for parts.',{profit:1.6})]),
+weighted(.8,'blackout','Lights out in the passage','The passage lights have gone dark. A portable lamp or a long detour would keep the passage safe until the next scheduled repair.',0,[
+  ['Set out the portable lamp',{s:-2},"You use the spare lamp and its last battery. The passage opens again.",['spend','safe']],
+  ['Close the passage',{all:-1},"Everyone spends the watch carrying things the long way round.",['harsh']]],[
+  on(0,'aims the lamp at the step everyone trips on.',{care:1.5,mission:.5}),
+  on(0,'checks how much run time is printed on the battery.',{curious:1.5,profit:.5}),
+  on(1,'posts a detour arrow at both ends.',{mission:1.6,approval:.4}),
+  on(1,'keeps count of who has made the most trips.',{fair:1.6})]),
+weighted(.7,'latch','A cargo latch gives way','A cargo rack shifts during a turn and knocks {s} to the deck. The rack is wedged in place, but {s} is still sore.',1,[
+  ['Give {s} the rest of the watch off',{sub:1,s:-1},"{s} lies down while you use the emergency work kit to cover the shift.",['favorS','spend']],
+  ['Keep {s} on light duty',{sub:-1},"{s} stays on watch and takes the lighter jobs.",['burdenS']],
+  ['Stop work and brace the rack',{all:-1},"The crew spends the rest of the watch fitting a brace.",['harsh','safe']]],[
+  on(0,'brings {s} a blanket before going back on watch.',{help:1.2,care:.5},'s'),
+  on(0,'asks whether every injury gets the same rest allowance.',{fair:1.6}),
+  on(1,'moves the lighter crates within reach of {s}.',{help:1.2,mission:.5},'s'),
+  on(1,'checks the new job list for a chance to take the lightest task.',{self:1.7}),
+  on(2,'tests the brace as soon as it is fitted.',{mission:1.6}),
+  on(2,'asks {x} to hold the brace while they fetch a clamp.',{help:.8,approval:1.1},'x')]),
+weighted(.8,'filterdust','Dust in the filters','Fine dust is backing up past the last intake filter and settling on the mess tables.',0,[
+  ['Use the spare filter',{s:-3},"The replacement clears the air, at the cost of your last spare.",['spend','safe']],
+  ['Wash the old filter by hand',{all:-1},"The crew flushes the dust out by hand. The old filter clears.",['harsh','share']]],[
+  on(0,'dates the new filter before sliding it into place.',{mission:1.6}),
+  on(0,'marks the missing spare on the next port order.',{profit:1.4,approval:.5}),
+  on(1,'makes a tally so nobody gets stuck with the whole wash.',{fair:1.6}),
+  on(1,'turns the rinsing into a call-and-response song.',{harmony:1.7})]),
+weighted(.5,'crackedtank','A cracked reserve tank','A crack opens in the reserve tank. You can drain it into spare drums or abandon the reserve before it leaks into the hold.',0,[
+  ['Drain it into drums',{s:-1,all:-1},"The crew saves most of the reserve, but loses a watch to the transfer.",['harsh','safe']],
+  ['Dump the reserve overboard',{s:-5},"You vent the reserve before it reaches the cargo.",['spend','safe']]],[
+  on(0,'labels each drum as it fills.',{mission:1.6}),
+  on(0,'steers clear of the heaviest drum.',{self:1.6}),
+  on(1,'asks to see the gauge fall before anyone opens the hold.',{mission:1.5,curious:.6}),
+  on(1,'works out what a replacement fill will cost at port.',{profit:1.6})]),
+weighted(.55,'galleyvent','Smoke in the galley','The galley vent has stalled and a haze hangs over the stove. The cold meals will stretch less far.',0,[
+  ['Shut the stove and serve cold meals',{s:-2},"You close the stove for the watch and use extra cold rations.",['safe','spend']],
+  ['Replace the vent motor now',{s:-4},"The spare motor clears the haze in time for a hot meal.",['spend','warm']]],[
+  on(0,'checks that the late watch has the same cold portions.',{fair:1.6}),
+  on(0,'leaves the smokiest seat and claims a spot by the hatch.',{self:1.7}),
+  on(1,'listens for a change in pitch as the new motor starts.',{curious:1.6,mission:.5}),
+  on(1,'sets out bowls once the galley is clear.',{harmony:1.5,approval:.5})])
+);
+
 // Raised by the crew itself when enough of them have lost faith in you. Not part of the daily cycle.
 const DEPUTATION = E('deputation','The crew sends someone',"{s} knocks on your hatch. Some of the crew have had enough, and {s} has come to say so on their behalf.",1,[
   ['Hear them out and give ground',{griev:'yield',s:-3},"You listen, and agree to an extra ration at supper and a fairer share of the hard jobs.",['warm','lenient','spend']],
@@ -602,5 +755,5 @@ const WITNESS = {skim:'pocket a ration from stores', smuggle:"take a ration from
   pry:'prise something loose in the engine bay', locker:"go through {x}'s locker", give:'slip their own supper to {x}',
   signal:'at a porthole, flashing a torch into the dark', sab:'coming out of your cabin'};
 
-root.ShipContent = {DRIVES,DRIVE_KEYS,ROLES,DUTIES,N1,N2,QUIRKS,VOICES,GENERIC,HELP_X,HURT_X,TAGS,REACT,STATIONS,EVENTS,DEPUTATION,TRADE,SOCIAL,WITNESS};
+root.ShipContent = {DRIVES,DRIVE_KEYS,ROLES,DUTIES,N1,N2,QUIRKS,VOICES,GENERIC,HELP_X,HURT_X,TAGS,REACT,STATIONS,EVENTS,LEGACY_EVENT_COUNT,DEPUTATION,TRADE,SOCIAL,WITNESS};
 })(typeof window !== 'undefined' ? window : globalThis);
