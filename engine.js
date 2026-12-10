@@ -2,6 +2,7 @@
 'use strict';
 const C = root.ShipContent;
 const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10, TUT_DAYS = 10, TUT_STORES = 10, TUT_TRUST = 1;
+const EVENT_VERSION = 3;
 // The first voyage is scripted: the same gentle events in the same order, each one chosen to show something about reading people.
 const TUT_PLAN = ['birthday','job_floors','music','request','portion','word','job_filters','credit','cat','inspect'];
 const P = {sabP:.3, malCam:.6, malLay:4, pirP:.3, pirLay:3, sigMin:3, sigSpan:3, raidCut:.2, shady:.3, shadyW:.4, pirCam:.85, camSlip:.04,
@@ -123,9 +124,9 @@ function relate(g,r,c){
   if(!has(c.partner))c.partner=pick(r,o).id;
   if(!has(c.target)||c.target===c.partner){const t=o.filter(x=>x.id!==c.partner);c.target=t.length?pick(r,t).id:o[0].id;}
 }
-function setup(seed,cfg){
+function setup(seed,cfg,eventVersion=EVENT_VERSION){
   cfg=cfgOf(cfg);seed=String(seed);
-  const g={seed,cfg,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1))+(cfg.tut?TUT_STORES:0),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],mal:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null,lastDep:-99,bread:0};
+  const g={seed,cfg,eventVersion,day:1,stores:Math.round(startPP(cfg)*cfg.n*(cfg.mode==='voyage'?daysFor(cfg)/VOYAGE:1))+(cfg.tut?TUT_STORES:0),crew:[],gone:[],ports:[],fav:{},lead:null,clock:0,rumors:[],mal:[],nextId:0,lastWatch:[],reports:[],over:false,end:null,port:0,portDue:false,cur:null,lastDep:-99,bread:0};
   const r=rng(seed+':crew:'+baseCode(cfg));
   shuffle(r,C.ROLES).slice(0,cfg.n).forEach(role=>g.crew.push(newPerson(g,r,role)));
   g.crew.forEach(c=>relate(g,r,c));
@@ -146,6 +147,19 @@ function worstPair(act){let best=null,bv=1e9;
 // Who speaks for the discontented: someone with something to prove, or a sense of what's fair, and a real grievance.
 function spokesperson(r,list){let best=null,bv=-1e9;list.forEach(c=>{const w=trueW(hOf(c),c.str);
   const v=1.2*(w.glory||0)+(w.fair||0)+.6*(w.harmony||0)+.3*(w.mission||0)-.8*(w.self||0)-(w.hide||0)+.3*(P.depTrust-c.trust)+r()*.5;if(v>bv){bv=v;best=c;}});return best;}
+// Reports are reconstructed on reload, so follow-ups need no separate save state.
+function dueFollowUp(g,act){
+  const recent=g.reports.slice(-5);
+  for(const report of recent){
+    const elapsed=g.day-report.day;
+    if(elapsed<2||elapsed>5)continue;
+    const ev=C.FOLLOW_UPS.find(e=>e.after.id===report.ev&&e.after.choice===report.choiceIndex);
+    if(!ev||g.reports.some(r=>r.ev===ev.id))continue;
+    if(ev.subj&&!act.some(c=>c.id===report.s))continue;
+    return {ev,s:ev.subj?report.s:-1};
+  }
+  return null;
+}
 function today(g){
   if(g.cur&&g.cur.day===g.day&&g.cur.port===g.port)return g.cur;
   const act=g.crew.filter(c=>c.str>0),pool=act.length?act:g.crew,r=rng(g.seed+':today:'+g.day);
@@ -154,11 +168,30 @@ function today(g){
   const griev=act.filter(c=>c.trust<=P.depTrust);
   if(!g.cfg.tut&&g.day>=3&&act.length>=3&&griev.length>=Math.max(2,Math.ceil(act.length/3))&&g.day-g.lastDep>=P.depGap){
     const sp=spokesperson(r,griev);return g.cur={day:g.day,port:g.port,ev:C.DEPUTATION,s:sp.id,o:-1,fog,griev:griev.map(c=>c.id)};}
-  const L=C.EVENTS.length,cyc=Math.floor((g.day-1)/L),order=shuffle(rng(g.seed+':ord:'+cyc),[...Array(L).keys()]);
+  if(!g.cfg.tut&&g.eventVersion>=3){
+    const followUp=dueFollowUp(g,act);
+    if(followUp)return g.cur={day:g.day,port:g.port,...followUp,o:-1,fog};
+  }
   const wp=worstPair(act);
-  const fits=ev=>ev.id==='feud'?!!(wp&&wp.v<=-1.5):ev.subj===2?act.length>=2:ev.subj===1?act.length>=1:true;
+  const fits=ev=>ev.id==='feud'?!!(wp&&wp.v<=-1.5):act.length>=ev.subj;
   let ev=g.cfg.tut?C.EVENTS.find(e=>e.id===TUT_PLAN[g.day-1]):null;
-  if(!ev)for(let t=0;t<L;t++){const e=C.EVENTS[order[((g.day-1)%L+t)%L]];if(fits(e)){ev=e;break;}}
+  if(!ev&&g.eventVersion===1){
+    const n=C.LEGACY_EVENT_COUNT,day=g.day-1;
+    const order=shuffle(rng(g.seed+':ord:'+Math.floor(day/n)),[...Array(n).keys()]);
+    for(let offset=0;offset<n;offset++){
+      const candidate=C.EVENTS[order[(day+offset)%n]];
+      if(fits(candidate)){ev=candidate;break;}
+    }
+  }
+  if(!ev){
+    const recent=new Set(g.reports.slice(-5).map(rep=>rep.ev));
+    const poolForVersion=g.eventVersion===2?C.EVENTS.slice(0,C.FIRST_WEIGHTED_EVENT_COUNT):C.EVENTS;
+    const eligible=poolForVersion.filter(fits);
+    const fresh=eligible.filter(event=>!recent.has(event.id));
+    const candidates=fresh.length?fresh:eligible;
+    // Keep the draw separate from the seed stream used to assign people to an event.
+    ev=wpick(rng(g.seed+':event:'+g.day),candidates,candidates.map(event=>event.weight??1));
+  }
   let s=pick(r,pool).id,o=-1;
   if(ev.subj===2){o=pick(r,pool.filter(c=>c.id!==s)).id;}
   const wl=(arr,f)=>wpick(r,arr,arr.map(f));
@@ -345,7 +378,7 @@ function playDay(g,inp){
   const by=id=>g.crew.find(c=>c.id===id);
   const nm=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'someone';};
   const before={};g.crew.forEach(c=>before[c.id]=c.str);
-  const rep={day:d,title:ev.title,text:fillT(g,ev.text,cur),choice:fillT(g,ch[0],cur),outcome:fillT(g,ch[2],cur),
+  const rep={day:d,title:ev.title,text:fillT(g,ev.text,cur),choice:fillT(g,ch[0],cur),choiceIndex:ci,outcome:fillT(g,ch[2],cur),
     s:cur.s,o:cur.o,pub:[],reacts:[],duty:null,night:[],lines:[],obs:[],start:g.stores,half:!!inp.half,watch:(inp.watch||[]).slice()};
   const act=g.crew.filter(c=>c.str>0),shown={},M=g.cfg.m,fogId=cur.fog;
   rep.rumor=null;rep.fog=fogId;rep.notes=[];rep.social=[];rep.conf=[];rep.ev=ev.id;
