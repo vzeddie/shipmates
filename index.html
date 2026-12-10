@@ -146,13 +146,13 @@ const mood=c=>c.shown>=7.5?'warm':c.shown>=5?'steady':c.shown>=3?'cool':'cold';
 const dn=(k,c)=>C.DRIVES[k].name+(k==='kin'?': '+nm(c.partner):k==='grudge'?': '+nm(c.target):'');
 
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}},
-  set(){try{localStorage.setItem(KEY,JSON.stringify({seed:g.seed,cfg:g.cfg,legacyEvents:g.legacyEvents,hist,guesses,revealed}));}catch(e){}},
+  set(){try{localStorage.setItem(KEY,JSON.stringify({seed:g.seed,cfg:g.cfg,eventVersion:g.eventVersion,hist,guesses,revealed}));}catch(e){}},
   best(){try{return JSON.parse(localStorage.getItem(BEST))||{};}catch(e){return {};}},
   setBest(b){try{localStorage.setItem(BEST,JSON.stringify(b));}catch(e){}},
   clear(){try{localStorage.removeItem(KEY);}catch(e){}}};
 
-function begin(seed,c,h,gs,rv,legacyEvents=false){
-  g=S.setup(seed,c,legacyEvents);hist=[];guesses={};if(!g.cfg.tut)setTutDone();   // starting any other voyage counts as having moved on
+function begin(seed,c,h,gs,rv,eventVersion){
+  g=S.setup(seed,c,eventVersion);hist=[];guesses={};if(!g.cfg.tut)setTutDone();   // starting any other voyage counts as having moved on
   (h||[]).forEach(e=>{if(g.over)return;
     if(e.p){if(g.portDue){S.doPort(g,e.p);hist.push(e);}}
     else if(e.d&&!g.portDue){S.playDay(g,{c:e.d[0],watch:e.d[2],half:e.d[3],who:e.d[4]});hist.push(e);}});
@@ -628,7 +628,7 @@ const tut=()=>!!(g&&g.cfg.tut);
 const coach=(title,body)=>`<div class="panel coach"><div class="h"><h3 class="teal">${title}</h3><button class="skip" data-act="tutskip">Skip tutorial</button></div>${body}</div>`;
 const steps=l=>`<ol>${l.map(([ok,t])=>`<li class="${ok?'done':''}">${ok?'✓ ':''}${t}</li>`).join('')}</ol>`;
 function startTut(){begin(TUT_SEED,Object.assign({},TUT_CFG));}
-function resume(){const s=store.get();if(s){cfg=plain(s.cfg);begin(String(s.seed).replace(/[^a-z0-9]/g,''),S.cfgOf(s.cfg),s.hist,s.guesses,s.revealed,s.legacyEvents!==false);}}
+function resume(){const s=store.get();if(s){cfg=plain(s.cfg);begin(String(s.seed).replace(/[^a-z0-9]/g,''),S.cfgOf(s.cfg),s.hist,s.guesses,s.revealed,s.eventVersion??(s.legacyEvents===false?2:1));}}
 function tutDay(cur){
   const d=g.day,ev=cur.ev,nmI=i=>esc(g.crew[i%g.crew.length].name),last=g.lastWatch.map(id=>esc(nm(id))).join(' and ');
   const u=g.crew.filter(c=>!c.seen.length).map(c=>esc(c.name)),unseen=u.length?`You haven’t watched ${u.join(' or ')} at night yet.`:'You’ve watched everyone at least once.';

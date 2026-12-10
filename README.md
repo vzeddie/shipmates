@@ -60,7 +60,9 @@ The first time you open the game it starts a scripted 10-day voyage (Level 1, fo
 
 The daily pool includes routine shipboard decisions, welcome breaks, and setbacks. The event draw is seeded. Each eligible event has a relative weight, so an event weighted 0.5 is half as likely as one weighted 1 on the same draw. The game avoids events seen in the last five days when alternatives are available. Crew grievances can interrupt the draw, and the tutorial follows its own fixed schedule.
 
-Older saves keep their original event schedule so their recorded choices still replay correctly. Starting a new voyage with an older code keeps the same crew and drives and uses the expanded event pool.
+Some choices have a second scene two to five days later. For example, a crewmate you credit by name can ask to lead a repair. Each follow-up can happen once per voyage. If it needs a particular crewmate, it waits until they’re on their feet and expires if they leave or the window closes. Crew grievances still take priority.
+
+Saved voyages keep the event pool they started with so their recorded choices still replay correctly. Starting a new voyage with an older code keeps the same crew and drives and uses the latest event pool.
 
 ## The crew among themselves
 
