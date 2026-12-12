@@ -230,6 +230,7 @@ function startView(){
   <div class="h"><p style="margin:0">${tr("In the end, you'll have to say what drove each of them.")}</p>${q('goal')}</div>${tb('goal')}</div>
   <div class="panel"><h3>${tr('Settings')}</h3>
   <div class="h lab"><span>Language · 语言</span></div><div class="seg"><button data-act="lang" data-v="en" aria-pressed="${LANG.lang==='en'}" lang="en">English</button><button data-act="lang" data-v="zh" aria-pressed="${LANG.lang==='zh'}" lang="zh-CN">中文</button></div>
+  <p class="small dim" style="margin:6px 0 0">Chinese is AI-translated. · <span lang="zh-CN">中文为AI翻译。</span></p>
   <div class="h lab"><span>${tr('Mode')}</span>${q('mode')}</div>${tb('mode')}${seg('mode',[['voyage',tr('Voyage')],['endless',tr('Endless')]])}
   <div class="h lab"><span>${tr('Drives')}</span>${q('level')}</div>${tb('level')}${seg('level',[[1,T`Level 1<br>6 drives`],[2,T`Level 2<br>9 drives`],[3,T`Level 3<br>12 drives`]])}
   <div class="h lab"><span>${tr('Crew')}</span>${q('crew')}</div>${tb('crew')}${seg('n',[4,5,6,7,8].map(v=>[v,v,false]))}
