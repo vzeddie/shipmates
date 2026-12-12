@@ -75,6 +75,12 @@ Everyone aboard has a hidden opinion of everyone else and a hidden level of trus
 - **Trades.** Each role has its own late-night work. The cook's bread makes the next day's rations go further, the medic looks in on whoever is weakest, the engineer, navigator and pilot win back a little food, the quartermaster's recount and the deckhand's rounds catch people at the stores, and the signals officer may hear a signal sent from inside the ship. With the cook laid up, meals are grim.
 - **Events that come from the crew.** Fever and injuries tend to land on the worn-out. A fight breaks out between people who can't stand each other, credit goes to whoever actually did the work, and an accusation usually comes from someone who saw something. *Bad blood* asks what to do about two crewmates at each other's throats, and *Something's gone missing* shows you who the crew is quick to blame.
 
+## Language and large text
+
+At the top of the settings screen, *Language · 语言* switches between English and Simplified Chinese (中文). The page reloads in the new language, keeps the settings you'd picked, and a saved voyage replays in it, so its logbook and crew notes change language too. *Large text*, beside the felt look, makes the whole page bigger. Like the look, both are saved in your browser, aren't part of the voyage code and change nothing about the game.
+
+The Chinese lives in `zh.js`, keyed by the English text exactly as it is written in `content.js`, `engine.js` and `index.html`. Anything without a key stays in English, so when you add or reword text, add or update its key there too. In `index.html`, wrap new text in `tr('...')`, or in `` T`...${x}...` `` when it has values in it (its key writes them `{0}`, `{1}`...); in `engine.js` use `tx('...')` or `txf('...{x}...', {x})`. A translation must keep every `{placeholder}`, and `node build.js` fails if one in the game content goes missing.
+
 ## Looks
 
 *Felt and enamel pins* (at the bottom of the modifiers on the settings screen) is a look and not a rule. The ship becomes a felt scene with stitched seams, the crew and the cat become enamel pins with a dark metal edge, a glint, and gold, silver or rose gold detail at the neck and belt, and the panels and buttons are stitched and rounded. It changes nothing about the game: it isn't in the voyage code, it has no best score of its own, and you can switch it on or off at any time from the menu. It's saved in your browser and not with the run.
@@ -90,6 +96,7 @@ Runs are seeded, so the same code always gives the same crew: `seed-<v|e><level>
 - `index.html`: UI, views, tooltips, logbook, the scene, and the felt look's styles
 - `content.js`: drives, roles, events (including the pool of jobs) and responses
 - `engine.js`: seeded simulation, behaviour model, trust, ports
+- `zh.js`: the Simplified Chinese text, and the `tr()` the engine and page use to look it up
 - `sprites.js`: procedural sprites (pixel art and enamel pins, the cat included), and the crew's hop
 - `build.js`: bundles everything into one HTML file (no dependencies)
 - `.github/workflows/build.yml`: runs the build on every push to main

@@ -1,6 +1,10 @@
 (function (root) {
 'use strict';
 const C = root.ShipContent;
+// Text shown to the player goes through tx(): with Chinese switched on, zh.js swaps in the translation.
+const tx = (root.ShipLang && root.ShipLang.tr) || (s => s);
+const txf = (s, v) => tx(s).replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m);
+const unstop = s => String(s).replace(/[.。]$/, '');
 const MAXSTR = 6, VOYAGE = 20, PORT_EVERY = 10, TUT_DAYS = 10, TUT_STORES = 10, TUT_TRUST = 1;
 const EVENT_VERSION = 3;
 // The first voyage is scripted: the same gentle events in the same order, each one chosen to show something about reading people.
@@ -134,8 +138,9 @@ function setup(seed,cfg,eventVersion=EVENT_VERSION){
   // Malicious intents: drawn from their own stream, so the crew is the same whatever the modifiers.
   if(cfg.m.sab||cfg.m.pirate){const pool=shuffle(rng(seed+':mal'),g.crew);let i=0;if(cfg.m.sab)pool[i++].mal='sab';if(cfg.m.pirate)pool[i++].mal='pirate';}
   const r2=rng(seed+':ship');
-  g.planet=pick(r2,C.N1)+pick(r2,C.N2)+' '+pick(r2,['Station','Anchorage','Reach','Harbor','Landing']);
-  g.ship='The '+pick(r2,['Patient','Stubborn','Second','Quiet','Borrowed','Lucky','Honest','Late'])+' '+pick(r2,['Kettle','Heron','Mule','Lantern','Sparrow','Thimble','Otter','Ladle']);
+  const pn=pick(r2,C.N1)+pick(r2,C.N2);g.planet=txf('{n} '+pick(r2,['Station','Anchorage','Reach','Harbor','Landing']),{n:pn});   // same draws, same order, as before translation
+  const sa=pick(r2,['Patient','Stubborn','Second','Quiet','Borrowed','Lucky','Honest','Late']);
+  g.ship=txf('The {a} {b}',{a:tx(sa),b:tx(pick(r2,['Kettle','Heron','Mule','Lantern','Sparrow','Thimble','Otter','Ladle']))});
   return g;
 }
 const byId=(g,id)=>g.crew.find(c=>c.id===id)||g.gone.find(c=>c.id===id);
@@ -251,16 +256,16 @@ function pubActs(g,q,cur,ci){
 const SHADY=['comms','charts','airlock','eye'];
 function nightActs(g,c){
   const L=g.cfg.level,a=[],others=g.crew.filter(o=>o.id!==c.id),sh=1/Math.max(1,others.length);
-  a.push({k:'sleep',f:{self:1.2,hide:.2},t:'goes to bed early.'});
-  if(g.stores>0)a.push({k:'skim',f:{self:1.8,profit:.6,fair:-1.2,mission:-1,care:-.3},t:'pockets a ration from stores.'});
-  a.push({k:'shift',f:{mission:1.6,approval:.7,glory:.5,curious:.4,self:-.8},t:'works late on the recycler.'});
-  a.push({k:'ledger',f:{fair:1.6,hide:.7,profit:.6,mission:.3},t:'goes over the stores ledger by torchlight.'});
-  a.push({k:'log',f:{glory:1.6,hide:.9,approval:.3},t:'spends a while editing the duty log.'});
-  if(L>=2){a.push({k:'ducts',f:{curious:1.8,hide:.6,profit:.3},t:'crawls into the ducts with a torch.'});
-    a.push({k:'galley',f:{harmony:1.6,care:.5,curious:.3},t:'sits up in the galley talking with whoever is awake.'});}
-  if(L>=3){a.push({k:'note',f:{approval:1.7,fair:.4,glory:.3},t:'leaves a note on your chair.'});
-    a.push({k:'pry',f:{profit:1.7,curious:.6,mission:-1},t:'prises something loose in the engine bay.'});
-    a.push({k:'hold',f:{hide:1.8,profit:.6,curious:.4},t:'spends a long time in the cargo hold.'});}
+  a.push({k:'sleep',f:{self:1.2,hide:.2},t:tx('goes to bed early.')});
+  if(g.stores>0)a.push({k:'skim',f:{self:1.8,profit:.6,fair:-1.2,mission:-1,care:-.3},t:tx('pockets a ration from stores.')});
+  a.push({k:'shift',f:{mission:1.6,approval:.7,glory:.5,curious:.4,self:-.8},t:tx('works late on the recycler.')});
+  a.push({k:'ledger',f:{fair:1.6,hide:.7,profit:.6,mission:.3},t:tx('goes over the stores ledger by torchlight.')});
+  a.push({k:'log',f:{glory:1.6,hide:.9,approval:.3},t:tx('spends a while editing the duty log.')});
+  if(L>=2){a.push({k:'ducts',f:{curious:1.8,hide:.6,profit:.3},t:tx('crawls into the ducts with a torch.')});
+    a.push({k:'galley',f:{harmony:1.6,care:.5,curious:.3},t:tx('sits up in the galley talking with whoever is awake.')});}
+  if(L>=3){a.push({k:'note',f:{approval:1.7,fair:.4,glory:.3},t:tx('leaves a note on your chair.')});
+    a.push({k:'pry',f:{profit:1.7,curious:.6,mission:-1},t:tx('prises something loose in the engine bay.')});
+    a.push({k:'hold',f:{hide:1.8,profit:.6,curious:.4},t:tx('spends a long time in the cargo hold.')});}
   // The work of their own trade, if they have the legs for it.
   const T=C.TRADE[c.role.id];
   if(T&&c.str>=2){if(T.help){const w=weakOf(g,c.id).map(id=>byId(g,id)).filter(Boolean),x=w[0];
@@ -268,35 +273,35 @@ function nightActs(g,c){
     else a.push({k:'trade',f:T.f,t:T.t});}
   // With a pirate aboard there are a few more things to do at night that look shifty, whoever does them.
   if(g.cfg.m.pirate){const sh=P.shadyW;
-    a.push({k:'comms',sh,f:{curious:1,hide:.7,self:-.3},t:'lingers at the comms panel long after everyone else has turned in.'});
-    a.push({k:'charts',sh,f:{curious:.8,mission:.6,profit:.4,self:-.3},t:'pores over the star charts, tracing the course with a finger as if checking it against something.'});
-    a.push({k:'airlock',sh,f:{hide:1.1,self:.3},t:'goes round the cargo airlock seals one by one, and then goes round them all again.'});}
+    a.push({k:'comms',sh,f:{curious:1,hide:.7,self:-.3},t:tx('lingers at the comms panel long after everyone else has turned in.')});
+    a.push({k:'charts',sh,f:{curious:.8,mission:.6,profit:.4,self:-.3},t:tx('pores over the star charts, tracing the course with a finger as if checking it against something.')});
+    a.push({k:'airlock',sh,f:{hide:1.1,self:.3},t:tx('goes round the cargo airlock seals one by one, and then goes round them all again.')});}
   others.forEach(o=>{
-    if(g.cfg.m.pirate){const t='keeps to the shadows for a long while, watching '+o.name+'.'; // fondly or otherwise: it looks the same
+    if(g.cfg.m.pirate){const t=txf('keeps to the shadows for a long while, watching {x}.',{x:o.name}); // fondly or otherwise: it looks the same
       a.push({k:'eye',to:o.id,sh:sh*P.shadyW/2,f:{help:.8,curious:.2,self:-.3},t});a.push({k:'eye',to:o.id,sh:sh*P.shadyW/2,f:{hurt:.8,curious:.2,self:-.3},t});}
-    if(c.str>1)a.push({k:'give',to:o.id,sh,f:{help:1,self:-1,fair:o.str<c.str-1?.8:0},t:'slips their own supper to '+o.name+'.'});
-    a.push({k:'sit',to:o.id,sh,f:{help:.7,harmony:.4},t:'sits up late with '+o.name+'.'});
-    if(g.stores>0)a.push({k:'smuggle',to:o.id,sh,f:{help:1,fair:-1.4,mission:-.8},t:'takes a ration from stores and leaves it in '+o.name+"'s bunk."});
-    if(L>=2){a.push({k:'steal',to:o.id,sh,f:{hurt:1,self:.9,fair:-1.2},t:'eats '+o.name+"'s portion off the galley shelf."});
-      a.push({k:'locker',to:o.id,sh,f:{hurt:.6,fair:.5,profit:.5,curious:.4,hide:-.2},t:'goes through '+o.name+"'s locker."});}
+    if(c.str>1)a.push({k:'give',to:o.id,sh,f:{help:1,self:-1,fair:o.str<c.str-1?.8:0},t:txf('slips their own supper to {x}.',{x:o.name})});
+    a.push({k:'sit',to:o.id,sh,f:{help:.7,harmony:.4},t:txf('sits up late with {x}.',{x:o.name})});
+    if(g.stores>0)a.push({k:'smuggle',to:o.id,sh,f:{help:1,fair:-1.4,mission:-.8},t:txf("takes a ration from stores and leaves it in {x}'s bunk.",{x:o.name})});
+    if(L>=2){a.push({k:'steal',to:o.id,sh,f:{hurt:1,self:.9,fair:-1.2},t:txf("eats {x}'s portion off the galley shelf.",{x:o.name})});
+      a.push({k:'locker',to:o.id,sh,f:{hurt:.6,fair:.5,profit:.5,curious:.4,hide:-.2},t:txf("goes through {x}'s locker.",{x:o.name})});}
   });
   return a;
 }
 function dutyActs(g,c,duty,avg){
   const L=g.cfg.level,a=[],heavy=c.duties>avg+.5,others=g.crew.filter(o=>o.id!==c.id),sh=1/Math.max(1,others.length);
-  a.push({k:'thorough',f:{mission:1.6,approval:.6,fair:.3},q:1,t:'does it slowly and properly.'});
-  a.push({k:'fast',f:{self:1.7,hide:.3},q:-1,t:'rushes it and goes back to bed.'});
-  a.push({k:'show',f:{glory:1.6,approval:.5},q:1,t:'does it in the busiest part of the ship.'});
-  a.push({k:'rota',f:{fair:heavy?1.8:.6,self:heavy?.4:0},q:0,t:heavy?"does it, but asks why it's always them.":"does it, then asks who's next on the rota."});
-  if(L>=2){a.push({k:'tinker',f:{curious:1.7,mission:.3},q:'gamble',t:'takes the whole thing apart first.'});
-    a.push({k:'sing',f:{harmony:1.6,glory:.3},q:1,t:'gets the others singing while they work.'});}
-  if(L>=3){a.push({k:'report',f:{approval:1.7,mission:.3},q:1,t:'does it, then reports back to you in detail.'});
-    a.push({k:'pocket',f:{profit:1.7,self:.4,fair:-.8},q:1,t:'does it, and keeps a spare part.'});
-    a.push({k:'alone',f:{hide:1.7,self:.3},q:1,t:duty.id==='cargo'?"does it, and won't let anyone else into the hold.":'insists on doing it alone, hatch shut.'});}
-  if(c.trust<P.refuseTrust)a.push({k:'refuse',f:{self:1.5,fair:.5,hide:.2,mission:-1,approval:-1.5},q:null,t:'flatly refuses, and walks off.'});
+  a.push({k:'thorough',f:{mission:1.6,approval:.6,fair:.3},q:1,t:tx('does it slowly and properly.')});
+  a.push({k:'fast',f:{self:1.7,hide:.3},q:-1,t:tx('rushes it and goes back to bed.')});
+  a.push({k:'show',f:{glory:1.6,approval:.5},q:1,t:tx('does it in the busiest part of the ship.')});
+  a.push({k:'rota',f:{fair:heavy?1.8:.6,self:heavy?.4:0},q:0,t:tx(heavy?"does it, but asks why it's always them.":"does it, then asks who's next on the rota.")});
+  if(L>=2){a.push({k:'tinker',f:{curious:1.7,mission:.3},q:'gamble',t:tx('takes the whole thing apart first.')});
+    a.push({k:'sing',f:{harmony:1.6,glory:.3},q:1,t:tx('gets the others singing while they work.')});}
+  if(L>=3){a.push({k:'report',f:{approval:1.7,mission:.3},q:1,t:tx('does it, then reports back to you in detail.')});
+    a.push({k:'pocket',f:{profit:1.7,self:.4,fair:-.8},q:1,t:tx('does it, and keeps a spare part.')});
+    a.push({k:'alone',f:{hide:1.7,self:.3},q:1,t:tx(duty.id==='cargo'?"does it, and won't let anyone else into the hold.":'insists on doing it alone, hatch shut.')});}
+  if(c.trust<P.refuseTrust)a.push({k:'refuse',f:{self:1.5,fair:.5,hide:.2,mission:-1,approval:-1.5},q:null,t:tx('flatly refuses, and walks off.')});
   others.forEach(o=>{
-    a.push({k:'helpx',to:o.id,sh,f:{help:1},q:1,t:'does it, then takes on '+o.name+"'s chores too."});
-    if(L>=2)a.push({k:'blame',to:o.id,sh,f:{hurt:1},q:1,t:'does it, and blames '+o.name+' for the state it was in.'});
+    a.push({k:'helpx',to:o.id,sh,f:{help:1},q:1,t:txf("does it, then takes on {x}'s chores too.",{x:o.name})});
+    if(L>=2)a.push({k:'blame',to:o.id,sh,f:{hurt:1},q:1,t:txf('does it, and blames {x} for the state it was in.',{x:o.name})});
   });
   return a;
 }
@@ -376,7 +381,7 @@ function playDay(g,inp){
   const R=k=>rng(g.seed+':'+d+':'+g.port+':'+k);
   const sc=v=>scaleS(g,v);
   const by=id=>g.crew.find(c=>c.id===id);
-  const nm=id=>{const c=id>=0?byId(g,id):null;return c?c.name:'someone';};
+  const nm=id=>{const c=id>=0?byId(g,id):null;return c?c.name:tx('someone');};
   const before={};g.crew.forEach(c=>before[c.id]=c.str);
   const rep={day:d,title:ev.title,text:fillT(g,ev.text,cur),choice:fillT(g,ch[0],cur),choiceIndex:ci,outcome:fillT(g,ch[2],cur),
     s:cur.s,o:cur.o,pub:[],reacts:[],duty:null,night:[],lines:[],obs:[],start:g.stores,half:!!inp.half,watch:(inp.watch||[]).slice()};
@@ -413,7 +418,7 @@ function playDay(g,inp){
           const smear=((tell.drive==='grudge'||tell.secret==='grudge')&&tell.target===sub.id)||regOf(tell,sub)<=-2,praise=((tell.drive==='kin'||tell.secret==='kin')&&tell.partner===sub.id)||regOf(tell,sub)>=2;
           const pref=alts.filter(x=>smear?['skim','steal','pry','log'].includes(x.k):praise?['give','sit','shift'].includes(x.k):true);
           if(pref.length)alts=pref;a=alts.length?alts[Math.floor(rr()*alts.length)]:null;}
-        if(a){const lead=['heard that','says','mentions, quietly, that'][Math.floor(rr()*3)],txt=lead+' '+sub.name+' '+(a.text||a.t).replace(/\.$/,'')+'.';
+        if(a){const lead=['heard that {x} {act}.','says {x} {act}.','mentions, quietly, that {x} {act}.'][Math.floor(rr()*3)],txt=txf(lead,{x:sub.name,act:unstop(a.text||a.t)});
           const rm={day:d,teller:tell.id,about:sub.id,text:txt,ok};tell.rumored.push(rm);g.rumors.push(rm);rep.rumor=rm;}}}}
 
   // 3. Consequences of the call
@@ -426,33 +431,33 @@ function playDay(g,inp){
   if(fx.sub&&s)s.str+=fx.sub;
   if(fx.obj&&o)o.str+=fx.obj;
   if(fx.risk){const [p,v1,t1,t2,v2]=fx.risk;if(R('risk')()<p){evS+=sc(v1);rep.outcome+=' '+t1;}else{if(v2)evS+=sc(v2);rep.outcome+=' '+t2;}}
-  if(fx.vote){if(R('vote')()<.5){g.crew.forEach(c=>c.str--);rep.outcome+=' They vote for the fast route, and the going is rough.';}else{evS+=sc(-4);rep.outcome+=' They vote for the slow route, and the food runs down.';}}
-  if(fx.lots){const v=pick(R('lots'),act.length?act:g.crew);v.str--;rep.outcome='The lots fall to '+v.name+', who spends the week sleeping in a coat.';}
+  if(fx.vote){if(R('vote')()<.5){g.crew.forEach(c=>c.str--);rep.outcome+=' '+tx('They vote for the fast route, and the going is rough.');}else{evS+=sc(-4);rep.outcome+=' '+tx('They vote for the slow route, and the food runs down.');}}
+  if(fx.lots){const v=pick(R('lots'),act.length?act:g.crew);v.str--;rep.outcome=txf('The lots fall to {x}, who spends the week sleeping in a coat.',{x:v.name});}
   if(fx.vol){const cand=shuffle(R('vol'),act.filter(c=>resp[c.id]&&resp[c.id].v));
-    if(cand.length){cand[0].str--;rep.outcome=cand[0].name+' volunteers, goes out, and gets the sensor reset.';}
-    else{evS+=sc(-3);rep.outcome='Nobody volunteers, so you fly half-blind and burn extra fuel.';}}
+    if(cand.length){cand[0].str--;rep.outcome=txf('{x} volunteers, goes out, and gets the sensor reset.',{x:cand[0].name});}
+    else{evS+=sc(-3);rep.outcome=tx('Nobody volunteers, so you fly half-blind and burn extra fuel.');}}
   if(fx.ask&&s){const r=R('ask'),hon=clamp((s.trust-4)/10,0,.6)+(s.str<=2?.15:0);let line;
-    if(r()<hon){const dk=(s.secret&&r()<.3)?s.secret:s.drive;const nm=id=>{const c=byId(g,id);return c?c.name:'someone';};
+    if(r()<hon){const dk=(s.secret&&r()<.3)?s.secret:s.drive;const nm=id=>{const c=byId(g,id);return c?c.name:tx('someone');};
       line=C.DRIVES[dk].conf.replace('{p}',nm(s.partner)).replace('{t}',nm(s.target));}
     else line=C.DRIVES[s.claim].claim;
-    rep.outcome=s.name+' says: “'+line+'”';s.said.push({day:d,text:line});}
+    rep.outcome=txf('{x} says: “{line}”',{x:s.name,line});s.said.push({day:d,text:line});}
   if(fx.favor&&s){evS-=1;const dk=(s.secret&&R('favd')()<secretShare(s.str,true))?s.secret:s.drive;let msg='',t=null;
     if(dk==='kin')t=by(s.partner);
     else if(dk==='care'){const w=weakOf(g,s.id);t=w.length?by(w[0]):null;}
-    else if(dk==='mission'){evS+=1;msg='Next morning the ration is back in stores, with a note: “for later”.';}
-    else if(dk==='fair'){evS+=1;msg=s.name+' puts it back the next morning. “Wanted to see if you play favourites.”';}
-    else if(dk==='profit')msg='You never see the ration again, and '+s.name+' seems rather pleased about something.';
-    else if(dk==='hide')msg='You never find out where the ration went.';
-    else if(dk==='harmony'){msg=s.name+' shares it around the galley that night.';act.forEach(c=>c.shown=clamp(c.shown+.2,0,10));}
-    if(!msg){t=t||s;t.str++;msg='Next morning, '+t.name+' looks a little better fed.';}
+    else if(dk==='mission'){evS+=1;msg=tx('Next morning the ration is back in stores, with a note: “for later”.');}
+    else if(dk==='fair'){evS+=1;msg=txf('{x} puts it back the next morning. “Wanted to see if you play favourites.”',{x:s.name});}
+    else if(dk==='profit')msg=txf('You never see the ration again, and {x} seems rather pleased about something.',{x:s.name});
+    else if(dk==='hide')msg=tx('You never find out where the ration went.');
+    else if(dk==='harmony'){msg=txf('{x} shares it around the galley that night.',{x:s.name});act.forEach(c=>c.shown=clamp(c.shown+.2,0,10));}
+    if(!msg){t=t||s;t.str++;msg=txf('Next morning, {x} looks a little better fed.',{x:t.name});}
     rep.outcome+=' '+msg;}
   if(fx.accuse&&s&&o){const guilty=o.night.slice(-7).some(e=>e.k==='skim'||e.k==='steal');
-    if(fx.accuse==='search'){if(guilty){rep.outcome+=' You find ration wrappers under '+o.name+"'s mattress.";evS+=1;}else rep.outcome+=' You find nothing, and '+o.name+" doesn't speak to you for the rest of the day.";}
-    else if(fx.accuse==='ask'){rep.outcome+=(guilty&&R('acc')()<.4)?' '+o.name+' admits it.':' '+o.name+' denies it.';}}
+    if(fx.accuse==='search'){if(guilty){rep.outcome+=' '+txf("You find ration wrappers under {x}'s mattress.",{x:o.name});evS+=1;}else rep.outcome+=' '+txf("You find nothing, and {x} doesn't speak to you for the rest of the day.",{x:o.name});}
+    else if(fx.accuse==='ask'){rep.outcome+=' '+txf((guilty&&R('acc')()<.4)?'{x} admits it.':'{x} denies it.',{x:o.name});}}
   if(fx.wager){const r=R('wager'),pl=act.filter(c=>!(resp[c.id]&&resp[c.id].o)),ws=pl.filter(c=>resp[c.id]&&resp[c.id].w),win=ws.length?pick(r,ws):(pl.length?pick(r,pl):null);
     const rest=win?pl.filter(c=>c.id!==win.id):[];
-    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome='The game runs late. '+win.name+" wins, and "+lose.name+" is out tomorrow's ration.";}
-    else rep.outcome='Hardly anyone wants to play, and the game fizzles out.';}
+    if(win&&rest.length){const lose=pick(r,rest);win.str++;lose.str--;rep.outcome=txf("The game runs late. {w} wins, and {l} is out tomorrow's ration.",{w:win.name,l:lose.name});}
+    else rep.outcome=tx('Hardly anyone wants to play, and the game fizzles out.');}
   // Being singled out by the captain makes some people jealous.
   const tg0=ch[3]||[],envy=x=>act.forEach(q=>{if(q===x)return;const w=trueW(hOf(q),q.str);addReg(q,x,-.5*(w.fair||0)-.4*(w.glory||0)+(regOf(q,x)>=2?.2:0));});
   if(s&&(tg0.includes('favorS')||tg0.includes('grantS')||tg0.includes('creditS')))envy(s);
@@ -468,8 +473,8 @@ function playDay(g,inp){
   if(fx.pair&&s&&o){
     if(fx.pair==='together'){const ws=trueW(hOf(s),s.str),wo=trueW(hOf(o),o.str),gr=(has(s,'grudge')&&s.target===o.id)||(has(o,'grudge')&&o.target===s.id);
       const pp=clamp(.4+.08*mutual(s,o)+.3*((ws.harmony||0)+(wo.harmony||0))+.15*((ws.care||0)+(wo.care||0))-.15*(temperOf(s)+temperOf(o))-(gr?.3:0),.1,.85);
-      if(R('pair')()<pp){addReg(s,o,2.5);addReg(o,s,2.5);rep.outcome+=' By the end of the shift they are talking again, a little stiffly.';}
-      else{s.str--;o.str--;addReg(s,o,-1);addReg(o,s,-1);rep.outcome+=' It ends with a split lip and a bent spanner, and they are both the worse for it.';}}
+      if(R('pair')()<pp){addReg(s,o,2.5);addReg(o,s,2.5);rep.outcome+=' '+tx('By the end of the shift they are talking again, a little stiffly.');}
+      else{s.str--;o.str--;addReg(s,o,-1);addReg(o,s,-1);rep.outcome+=' '+tx('It ends with a split lip and a bent spanner, and they are both the worse for it.');}}
     else if(fx.pair==='apart'){addReg(s,o,.6);addReg(o,s,.6);}
     else if(fx.pair==='s'){addReg(o,s,-1.2);addReg(s,o,-.3);}}
   if(M.loyal){const tg=ch[3]||[],bump=(id,v)=>{g.fav[id]=(g.fav[id]||0)+v;};
@@ -521,9 +526,9 @@ function playDay(g,inp){
   if(bread){rec+=.12;loss-=.1;}
   if(g.stores>=need){g.stores-=need;const r=R('ration');
     g.crew.forEach(c=>{if(inp.half){if(r()<loss)c.str--;}else if(r()<(c.str===0?1:rec))c.str++;c.str=clamp(c.str,0,MAXSTR);});
-    if(bread)rep.notes.push('There is fresh bread at breakfast, and everyone eats a little better for it.');
-    else if(cook&&cook.str<=0)rep.notes.push('With the cook laid up, supper is a grim affair.');}
-  else{g.stores=0;g.crew.forEach(c=>c.str=clamp(c.str-1,0,MAXSTR));rep.lines.push('The shelves are bare, and everyone goes hungry.');}
+    if(bread)rep.notes.push(tx('There is fresh bread at breakfast, and everyone eats a little better for it.'));
+    else if(cook&&cook.str<=0)rep.notes.push(tx('With the cook laid up, supper is a grim affair.'));}
+  else{g.stores=0;g.crew.forEach(c=>c.str=clamp(c.str-1,0,MAXSTR));rep.lines.push(tx('The shelves are bare, and everyone goes hungry.'));}
   if(inp.half)g.crew.forEach(q=>both(q,w=>P.k*(-.3-.5*(w.self||0)+.3*(w.mission||0))));
   rep.rations=g.stores-s0;
 
@@ -558,20 +563,20 @@ function playDay(g,inp){
     const ev={day:d,port:g.port,who:c.id,type:'pirate',kind:'signal',caught};
     if(caught){c.sig=0;c.lay=d+P.pirLay;}else c.sig=(c.sig||0)+1;
     ev.n=c.sig;ev.need=c.need;
-    c.night.push({day:d,k:'signal',text:'stands at a porthole, flashing a torch into the dark.',seen:caught,noticed:false});nlog.push({c,k:'signal',caught});
+    c.night.push({day:d,k:'signal',text:tx('stands at a porthole, flashing a torch into the dark.'),seen:caught,noticed:false});nlog.push({c,k:'signal',caught});
     if(watched){
       if(inFog)rep.night.push({id:c.id,text:null,fog:true});
-      else if(caught){const t='is at a porthole, flashing a torch into the dark in a slow, deliberate pattern.';rep.night.push({id:c.id,text:t,mal:'pirate',noticed:knew(c)});c.seen.push({day:d,text:t});}
-      else{const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+      else if(caught){const t=tx('is at a porthole, flashing a torch into the dark in a slow, deliberate pattern.');rep.night.push({id:c.id,text:t,mal:'pirate',noticed:knew(c)});c.seen.push({day:d,text:t});}
+      else{const t=tx('slips out of the cameras’ view for a while, and you can’t tell where they went.');rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     }
     g.mal.push(ev);rep.mal.push(ev);
     if(!caught){
       if(c.sig>=c.need){
         const loss=Math.min(g.stores,Math.max(3,Math.round(g.stores*P.raidCut)));g.stores-=loss;rep.raid=loss;
         g.mal.push({day:d,port:g.port,who:c.id,type:'pirate',kind:'raid',loss});
-        rep.lines.push('In the small hours a dreadnought came alongside, forced the cargo airlock and stripped part of the hold, and it was gone again before anyone could raise the alarm. Stores −'+loss+'. Someone aboard must have called it in, though you can’t yet say who.');
+        rep.lines.push(txf('In the small hours a dreadnought came alongside, forced the cargo airlock and stripped part of the hold, and it was gone again before anyone could raise the alarm. Stores −{n}. Someone aboard must have called it in, though you can’t yet say who.',{n:loss}));
         c.sig=0;c.need=0;c.lay=d+P.pirLay+1;}
-      else rep.notes.push(c.sig<2?'For a moment the scanners show a faint pulse out beyond the hull, and then it is gone. It could be debris, or it could be an answer to something.':'Something large is on the scanners again, a little closer than the last time you looked, and it is hard not to think that someone aboard is calling it in.');}
+      else rep.notes.push(tx(c.sig<2?'For a moment the scanners show a faint pulse out beyond the hull, and then it is gone. It could be debris, or it could be an answer to something.':'Something large is on the scanners again, a little closer than the last time you looked, and it is hard not to think that someone aboard is calling it in.'));}
     return true;
   };
   const sabNight=c=>{
@@ -593,11 +598,11 @@ function playDay(g,inp){
       ev.kind=kind;
     }
     if(caught)c.lay=d+P.malLay;
-    c.night.push({day:d,k:'sab',text:'slips into your cabin to go through your papers.',seen:caught,noticed:false});nlog.push({c,k:'sab',caught});
+    c.night.push({day:d,k:'sab',text:tx('slips into your cabin to go through your papers.'),seen:caught,noticed:false});nlog.push({c,k:'sab',caught});
     if(watched){
       if(inFog)rep.night.push({id:c.id,text:null,fog:true});
-      else if(caught){const t='is at your desk with your notes open in front of them, and has plainly been there for a while.';rep.night.push({id:c.id,text:t,mal:c.mal,noticed:knew(c)});c.seen.push({day:d,text:t});}
-      else{const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+      else if(caught){const t=tx('is at your desk with your notes open in front of them, and has plainly been there for a while.');rep.night.push({id:c.id,text:t,mal:c.mal,noticed:knew(c)});c.seen.push({day:d,text:t});}
+      else{const t=tx('slips out of the cameras’ view for a while, and you can’t tell where they went.');rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     }
     g.mal.push(ev);rep.mal.push(ev);return true;
   };
@@ -622,9 +627,9 @@ function playDay(g,inp){
     g.crew.forEach(m=>m.str=clamp(m.str,0,MAXSTR));g.stores=Math.max(0,g.stores);
     c.night.push({day:d,k:a.k,to:a.to,text:a.t,seen:watched,noticed});nlog.push({c,k:a.k,to:a.to});
     if(watched&&c.id===fogId)rep.night.push({id:c.id,text:null,fog:true});
-    else if(watched&&cam&&(M.sab||M.pirate)&&R('slip'+c.id)()<P.camSlip){const t='slips out of the cameras’ view for a while, and you can’t tell where they went.';rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
+    else if(watched&&cam&&(M.sab||M.pirate)&&R('slip'+c.id)()<P.camSlip){const t=tx('slips out of the cameras’ view for a while, and you can’t tell where they went.');rep.night.push({id:c.id,text:t,blind:true});c.seen.push({day:d,text:t});}
     else if(watched){
-      const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:'Night',tm:gp.cx.tm,x:gp.cx.x,reg:regSnap(c)};c.obs.push(ob);rep.obs.push(ob);
+      const ob={who:c.id,day:d,kind:'night',acts,i,str:strNow,masked:noticed,weak,text:a.t,title:tx('Night'),tm:gp.cx.tm,x:gp.cx.x,reg:regSnap(c)};c.obs.push(ob);rep.obs.push(ob);
       c.seen.push({day:d,text:a.t,noticed});rep.night.push({id:c.id,text:a.t,noticed});
       if(noticed)both(c,w=>(cam?P.camPen:1)*P.k*(-.5-1.2*(w.hide||0)+.6*(w.approval||0)));
     }
@@ -653,20 +658,20 @@ function playDay(g,inp){
       if(who&&k.k!=='give'&&has(w,'grudge')&&w.target===who.id){rf=2;tf=Math.max(tf,.5);}
       const df=clamp(.5+.8*(wt.approval||0)+.6*(wt.fair||0)+.4*(wt.mission||0)+.3*(wt.glory||0)-.4*(wt.harmony||0)-.6*(wt.hide||0)-.3*(wt.self||0),.1,1.5);
       if(R('tell'+w.id+':'+k.k+':'+k.who)()>=tf*rf*df*.8)return;
-      const what=C.WITNESS[k.k],to=k.to!==undefined?nm(k.to):'someone';let text;
-      if(k.k==='heard')text='says the signal board picked up a short burst from somewhere inside the ship late last night.';
-      else if(k.k==='give')text='mentions that '+who.name+' slipped their own supper to '+to+' last night.';
-      else text='takes you aside. Late last night they saw '+who.name+' '+what.replace('{x}',to)+'.';
+      const what=C.WITNESS[k.k],to=k.to!==undefined?nm(k.to):tx('someone');let text;
+      if(k.k==='heard')text=tx('says the signal board picked up a short burst from somewhere inside the ship late last night.');
+      else if(k.k==='give')text=txf('mentions that {w} slipped their own supper to {x} last night.',{w:who.name,x:to});
+      else text=txf('takes you aside. Late last night they saw {w} {what}.',{w:who.name,what:what.replace('{x}',to)});
       told.push({id:w.id,text,about:k.who,k:k.k});w.told.push({day:d,text});});
     // Now and then someone who has come to trust you opens up. First they own up to whether what they told you was
     // true; only someone who trusts you completely says what really drives them.
     act.forEach(c=>{if(told.length>=3||c.id===fogId||c.confided>=2)return;const rs=R('self'+c.id);
       if(!c.confided&&c.trust>=P.selfConf&&rs()<.1){c.confided=1;
-        const text=M.silent?'':c.claim===c.drive?'stays behind after supper and tells you, quietly, that what they said about themselves when they came aboard was the plain truth.':'stays behind after supper and admits that what they told you about themselves when they came aboard was not the whole truth.';
-        if(text){told.push({id:c.id,text,self:1});c.said.push({day:d,text:c.claim===c.drive?'What I told you was the truth.':'What I told you wasn’t the whole truth.'});}}
+        const text=M.silent?'':tx(c.claim===c.drive?'stays behind after supper and tells you, quietly, that what they said about themselves when they came aboard was the plain truth.':'stays behind after supper and admits that what they told you about themselves when they came aboard was not the whole truth.');
+        if(text){told.push({id:c.id,text,self:1});c.said.push({day:d,text:tx(c.claim===c.drive?'What I told you was the truth.':'What I told you wasn’t the whole truth.')});}}
       else if(c.confided===1&&c.trust>=9&&rs()<.08){c.confided=2;const dk=c.secret&&rs()<.5?c.secret:c.drive;
         const line=C.DRIVES[dk].conf.replace('{p}',nm(c.partner)).replace('{t}',nm(c.target));c.said.push({day:d,text:line});
-        told.push({id:c.id,text:'finds you alone on the bridge and says: “'+line+'”',self:2});}});
+        told.push({id:c.id,text:txf('finds you alone on the bridge and says: “{line}”',{line}),self:2});}});
     rep.conf=told;}
 
   // 6d. Around the ship: what the crew get up to among themselves.
@@ -703,9 +708,9 @@ function playDay(g,inp){
 
   // 7. Collapses ripple out
   g.crew.forEach(c=>{
-    if(before[c.id]>0&&c.str===0){rep.lines.push(c.name+' collapses from exhaustion and is laid up.');
+    if(before[c.id]>0&&c.str===0){rep.lines.push(txf('{x} collapses from exhaustion and is laid up.',{x:c.name}));
       g.crew.forEach(q=>{if(q.id!==c.id)both(q,(w,h)=>P.k*((h.partner===c.id?-1.5*(w.kin||0):0)+(h.target===c.id?.6*(w.grudge||0):0)-.6*(w.care||0)-.3*(w.harmony||0)-.6*Math.max(0,regOf(q,c))/P.regMax));});}
-    if(before[c.id]===0&&c.str>0)rep.lines.push(c.name+' is back on their feet.');
+    if(before[c.id]===0&&c.str>0)rep.lines.push(txf('{x} is back on their feet.',{x:c.name}));
   });
 
   // 8. Visible reactions
@@ -727,12 +732,12 @@ function playDay(g,inp){
     const L2=leaderOf(g);
     if(L2){const f=by(L2.id);
       g.crew.forEach(q=>{if(q.id===L2.id)both(q,()=>P.k*.4*L2.lead);else both(q,w=>-P.k*L2.lead*(.7*(w.fair||0)+.5*(w.glory||0)+.5*(w.approval||0)+.2*(w.self||0)+.15*(w.mission||0)));});
-      if(g.lead!==L2.id)rep.notes.push('The crew has started to notice that you favour '+f.name+'.');}
+      if(g.lead!==L2.id)rep.notes.push(txf('The crew has started to notice that you favour {x}.',{x:f.name}));}
     g.lead=L2?L2.id:null;}
   let clockHit=false;
   if(M.clock){const cold=g.crew.filter(c=>c.trust<=P.clockTrust).length;
-    if(cold>g.crew.length/2){g.clock++;rep.notes.push(g.clock>=P.clockMax?'The crew has had enough of you, and they take the ship.':'The crew is muttering. If this goes on, they will take the ship in '+(P.clockMax-g.clock)+' day'+(P.clockMax-g.clock===1?'':'s')+'.');}
-    else if(g.clock>0){g.clock--;rep.notes.push(g.clock?'The mood eases a little, but the crew is still restless.':'The mood on board has settled.');}
+    if(cold>g.crew.length/2){g.clock++;rep.notes.push(g.clock>=P.clockMax?tx('The crew has had enough of you, and they take the ship.'):txf(P.clockMax-g.clock===1?'The crew is muttering. If this goes on, they will take the ship in {n} day.':'The crew is muttering. If this goes on, they will take the ship in {n} days.',{n:P.clockMax-g.clock}));}
+    else if(g.clock>0){g.clock--;rep.notes.push(tx(g.clock?'The mood eases a little, but the crew is still restless.':'The mood on board has settled.'));}
     clockHit=g.clock>=P.clockMax;}
   rep.clock=g.clock;
   g.stores=Math.max(0,g.stores);rep.end=g.stores;rep.delta={};g.crew.forEach(c=>rep.delta[c.id]=c.str-before[c.id]);

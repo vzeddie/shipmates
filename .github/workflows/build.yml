@@ -36,6 +36,7 @@ jobs:
           node --check content.js
           node --check engine.js
           node --check sprites.js
+          node --check zh.js
           node --check build.js
 
       # Every build gets the next version: the same major version with the minor bumped (v1.1, v1.2, ...).
