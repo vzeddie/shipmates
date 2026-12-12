@@ -75,9 +75,27 @@ function verify(html, fontsExpected) {
   return problems;
 }
 
+// The Chinese text must keep every {placeholder} of the English: in the game's content they decide who an event
+// names, so a dropped one changes the game. UI text may leave out a value it doesn't need.
+function checkZh(read) {
+  const ctx = { globalThis: null };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(read('content.js') + '\n' + read('zh.js'), ctx);
+  const { CONTENT, UI } = ctx.ShipLang, ph = s => (s.match(/\{\w+\}/g) || []).sort(), tags = s => (s.match(/<[^>]+>/g) || []).sort().join('');
+  const problems = [];
+  for (const [k, v] of Object.entries(CONTENT)) if (ph(k).join() !== ph(v).join()) problems.push('zh.js placeholders differ: ' + k);
+  for (const [k, v] of Object.entries(UI)) {
+    if (ph(v).some(x => !ph(k).includes(x))) problems.push('zh.js has a placeholder the English lacks: ' + k);
+    if (tags(k) !== tags(v)) problems.push('zh.js tags differ: ' + k);
+  }
+  return problems;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const strict = args.includes('--strict');
+  const zh = checkZh(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  if (zh.length) { zh.forEach(p => console.error('::error::' + p)); process.exit(1); }
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   html = inlineScripts(html, f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
@@ -108,5 +126,5 @@ async function main() {
   console.log('Wrote ' + path.relative(ROOT, OUT) + ' (' + (Buffer.byteLength(html) / 1024).toFixed(0) + ' KB)');
 }
 
-module.exports = { inlineScripts, inlineFonts, verify };
+module.exports = { inlineScripts, inlineFonts, verify, checkZh };
 if (require.main === module) main().catch(e => { console.error('::error::' + e.message); process.exit(1); });
